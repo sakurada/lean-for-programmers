@@ -48,3 +48,7 @@ features:
 | | [第8章](/chapters/08-predicate-logic) | 述語論理と等式の形式化 |
 | | [第9章](/chapters/09-nat-proofs) | 自然数の証明と構造的帰納法 |
 | | [第10章](/chapters/10-list-proofs) | リスト操作プログラムの性質の証明（`rev (rev l) = l`） |
+
+::: info この教材の制作について
+この教材（本文・コード例・演習問題・Web サイト）は、作成の方針と進行（[DESIGN.md](https://github.com/sakurada/lean-for-programmers/blob/main/DESIGN.md)）をもとに **AI によって生成**されたものです。なお、教材内の Lean 4 コード例および演習解答は、すべて実際の Lean 4 コンパイラで動作検証を行っています。
+:::
