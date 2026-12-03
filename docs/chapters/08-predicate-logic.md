@@ -1,0 +1,209 @@
+# 第8章：述語論理と等式の形式化
+
+第7章で学んだ**依存型**を論理（`Prop`）の世界に持ち込むと、ついに「任意の自然数について〇〇」「あるリストが存在して〇〇」といった**述語論理**と**等式**をすべて表現できるようになります！
+
+## 8.1 述語とは「値を受け取って命題を返す関数」
+
+これまで命題 `P : Prop` は単独の主張でした。一方、「`n` は 0 である」「リスト `l` は空である」のように、**値 `x` を受け取って命題を返す関数**を**述語（Predicate）**と呼びます。
+
+```lean play:myNat
+-- MyNat を受け取って Prop（命題）を返す関数 ＝ 述語！
+def IsZero (n : MyNat) : Prop :=
+  n = .zero
+
+#check IsZero              -- MyNat → Prop
+#check IsZero .zero        -- Prop（中身は MyNat.zero = MyNat.zero）
+#check IsZero (.succ .zero) -- Prop（中身は MyNat.succ MyNat.zero = MyNat.zero）
+```
+
+## 8.2 全称量化子 `∀` ＝ 依存関数型（Π型）
+
+「任意の `x : α` について `P x` が成り立つ」という命題を Lean では **`∀ (x : α), P x`** と書きます（`∀` は `\forall` で入力、または ASCII でそのまま `forall (x : α), P x` と書いても同じです）。
+
+実は Lean において、`∀ (x : α), P x` は**依存関数型 `(x : α) → P x` の別表記に過ぎません**（中身は 100% 同じものです！）。
+
+- なぜでしょうか？「任意の `x : α` に対して `P x` が成り立つ」ことを証明するとは、**「どんな `x : α` を渡されても、それに対応する `P x` の証明を返せる依存関数」**を作ることだからです！
+- そのため、ベタ書きなら `fun x => ...`、タクティクなら `→` とまったく同じ **`intro x`** で任意の `x` を受け取れます。
+- 逆に、`h : ∀ x, P x` という仮定を持っていれば、具体的な値 `a` に対して普通の関数適用と同じように **`h a`** と書くだけで `P a` の証明が得られます！
+
+```lean play
+-- ∀ の証明（ベタ書き）＝ 普通の依存関数！
+theorem forall_demo (α : Type) (P Q : α → Prop) :
+    (∀ x, P x → Q x) → (∀ x, P x) → (∀ x, Q x) :=
+  fun hpq hp x => hpq x (hp x)
+
+-- ∀ の証明（タクティク）＝ intro と apply がそのまま使える！
+theorem forall_demo_tactic (α : Type) (P Q : α → Prop) :
+    (∀ x, P x → Q x) → (∀ x, P x) → (∀ x, Q x) := by
+  intro hpq hp x
+  apply hpq x
+  exact hp x
+```
+
+第5〜6章でやった `→` の証明と**ほぼ一字一句同じ**だということに感動しませんか？  
+`P → Q` は実は「引数を使わない特殊な依存関数型 `∀ (_ : P), Q`」に過ぎなかったのです。
+
+## 8.3 存在量化子 `∃` ＝ 依存ペア（`Exists`）
+
+「ある `x : α` が存在して `P x` を満たす」という命題は **`∃ (x : α), P x`** と書きます（`∃` は `\exists` で入力、またはそのまま `exists (x : α), P x` と書いても同じです）。
+
+これは第7章の依存ペア `(x : α) × B x` の `Prop` 版（`Exists`）です！
+
+```lean
+-- Lean 標準ライブラリでの Exists の定義イメージ
+inductive Exists {α : Sort u} (p : α → Prop) : Prop where
+  | intro (w : α) (h : p w) : Exists p
+```
+
+- **証明の作り方（導入）**：具体的な証拠（witness）`w : α` と、その `w` が `P w` を満たす証明 `hw : P w` のペア **`⟨w, hw⟩`**（`\<` `\>` で入力。通常の `< >` とは別文字。`Exists.intro w hw` でも同じ）を作る。タクティクでは **`exists w`** と書くと、ゴールが `P w` に変わります！
+- **証明の使い方（除去）**：`And` とまったく同じように **`cases h with | intro w hw => ...`** で証拠 `w` とその性質 `hw : P w` を取り出します。
+
+```lean play:myNat
+-- 「ある n : MyNat が存在して n = .zero」を証明する
+theorem exists_zero : ∃ (n : MyNat), n = .zero := by
+  exists .zero
+  -- ゴールが .zero = .zero になる（次節の rfl で閉じられる！）
+
+-- 存在量化子の仮定を分解して使う例
+theorem exists_and_left (α : Type) (P Q : α → Prop) :
+    (∃ x, P x ∧ Q x) → (∃ x, P x) := by
+  intro h
+  cases h with
+  | intro w hw =>
+    exists w
+    exact hw.left
+```
+
+### カリー＝ハワード対応の完成版
+
+| 命題論理 | 述語論理（依存版） | 型の対応 | タクティク（導入 / 除去） |
+| :--- | :--- | :--- | :--- |
+| `P → Q` | **`∀ x, P x`** | 関数型 → **依存関数型（Π型）** | `intro x` / `h a`（関数適用） |
+| `P ∧ Q` | **`∃ x, P x`** | ペア型 → **依存ペア（`Exists`）** | `exists w`（`⟨w, hw⟩`） / `cases h` |
+
+## 8.4 等式 `=`（`Eq`）と `rfl`・`rw`
+
+プログラムの性質（たとえば `MyNat.add .zero n = n` や `MyList.reverse (MyList.reverse l) = l`）を証明するには、**等式 `a = b`** の扱い方を知る必要があります。
+
+Lean 4 では、等式 `Eq` も特別な組み込みではなく、次の**帰納的命題**として定義されています。
+
+```lean
+-- Lean 標準ライブラリでの Eq の定義イメージ
+inductive Eq {α : Sort u} (a : α) : α → Prop where
+  | refl : Eq a a
+```
+
+コンストラクタは **`Eq.refl`**（反射律：「どんなものも自分自身と等しい」）の1つだけです！
+
+### 1. `rfl`（定義の展開だけで等しいことを示す）
+
+Lean の型チェッカーは、関数の定義を展開して計算（簡約）した結果、左辺と右辺が完全に一致するなら「同じものだ」とみなします（これを**定義的等価 / definitional equality**と呼びます）。  
+定義的に等しい等式は、タクティク **`rfl`**（証明項なら `Eq.refl _`）の一撃で証明できます！
+
+```lean play:myNat
+-- 具体的な値の計算は定義の展開だけで一致するので rfl！
+theorem one_plus_one :
+    MyNat.add (.succ .zero) (.succ .zero) = .succ (.succ .zero) := by
+  rfl
+
+-- 変数 n が入っていても、第1引数が .zero なら定義の第1節で n に簡約されるので rfl！
+theorem add_zero_left (n : MyNat) : MyNat.add .zero n = n := by
+  rfl
+```
+
+### 2. `rw`（等式による書き換え：rewrite）
+
+仮定や既存の定理 `h : a = b` があるとき、ゴールの中の `a` を `b` に置き換えるタクティクが **`rw [h]`** です。  
+逆向き（`b` を `a` に置き換えたいとき）は **`rw [← h]`** と書きます（`←` は `\l` で入力、または `<-` でも書けます）。
+
+```lean play
+-- 等式の対称律：a = b ならば b = a
+theorem eq_symm_demo (α : Type) (a b : α) (h : a = b) : b = a := by
+  rw [h]
+
+-- 等式の推移律：a = b かつ b = c ならば a = c
+theorem eq_trans_demo (α : Type) (a b c : α) (h1 : a = b) (h2 : b = c) : a = c := by
+  rw [h1]
+  rw [h2]
+
+-- 逆向きの書き換え（←）
+theorem eq_rw_rev (α : Type) (f : α → α) (a b : α) (h : a = b) : f b = f a := by
+  rw [← h]
+```
+
+::: tip `rw` は書き換え後に両辺が一致すると自動で `rfl` も実行してくれる！
+上の `eq_symm_demo` で `rw [h]` をすると、ゴール `b = a` の `a` が `b` に書き換わって `b = b` になり、Lean が自動で `rfl` を適用して証明を閉じてくれます。
+:::
+
+---
+
+<script setup>
+const ex8_1 = {
+  title: '演習 8.1：存在量化子と選言の組み合わせ',
+  prompt: '(∃ x, P x ∨ Q x) → (∃ x, P x) ∨ (∃ x, Q x) をタクティクで証明してください。',
+  starterCode: `theorem exists_or_demo (α : Type) (P Q : α → Prop) :
+    (∃ x, P x ∨ Q x) → (∃ x, P x) ∨ (∃ x, Q x) := by
+  sorry`,
+  hint: 'intro h のあと cases h with | intro w hw => で証拠 w と hw : P w ∨ Q w を取り出し、さらに cases hw で場合分けして left / right と exists w を使います。',
+  solutionCode: `theorem exists_or_demo (α : Type) (P Q : α → Prop) :
+    (∃ x, P x ∨ Q x) → (∃ x, P x) ∨ (∃ x, Q x) := by
+  intro h
+  cases h with
+  | intro w hw =>
+    cases hw with
+    | inl hp =>
+      left
+      exists w
+    | inr hq =>
+      right
+      exists w`,
+  solutionNote: 'Lean 4 の exists w は、残ったゴール P w がコンテキストにそのまま存在すると自動的に exact hp まで済ませてくれることがあります（明示的に exact hp を書いても OK です）。',
+}
+
+const ex8_2 = {
+  title: '演習 8.2：具体的なリストが存在することの証明',
+  prompt: '長さが MyNat.succ (.succ .zero)（つまり 2）である MyList Nat が存在することを証明してください。',
+  prelude: 'myList',
+  starterCode: `theorem exists_list_len_two :
+    ∃ (xs : MyList Nat), MyList.length xs = .succ (.succ .zero) := by
+  sorry`,
+  hint: '要素が2個の具体的なリスト（たとえば .cons 1 (.cons 2 .nil)）を exists で与え、残った等式を rfl で閉じます。',
+  solutionCode: `theorem exists_list_len_two :
+    ∃ (xs : MyList Nat), MyList.length xs = .succ (.succ .zero) := by
+  exists .cons 1 (.cons 2 .nil)`,
+  solutionNote: 'exists のあとに rfl を明示して exists .cons 1 (.cons 2 .nil); rfl と書いても動作します。length (.cons 1 (.cons 2 .nil)) が定義の展開だけで .succ (.succ .zero) と一致するためです！',
+}
+
+const ex8_3 = {
+  title: '演習 8.3：等式の書き換え（rw）',
+  prompt: '仮定 h1 : a = b と h2 : f b = c を使って、f a = c を証明してください。',
+  starterCode: `theorem rw_practice (α β : Type) (f : α → β) (a b : α) (c : β)
+    (h1 : a = b) (h2 : f b = c) : f a = c := by
+  sorry`,
+  hint: 'rw [h1] でゴール中の a を b に書き換えると、ゴールが f b = c になります。',
+  solutionCode: `theorem rw_practice (α β : Type) (f : α → β) (a b : α) (c : β)
+    (h1 : a = b) (h2 : f b = c) : f a = c := by
+  rw [h1]
+  exact h2`,
+  solutionNote: 'rw [h1, h2] とカンマでまとめて1行で書くこともできます。',
+}
+</script>
+
+## 章末ハンズオン演習
+
+<ExerciseBox v-bind="ex8_1" />
+
+<ExerciseBox v-bind="ex8_2" />
+
+<ExerciseBox v-bind="ex8_3" />
+
+---
+
+## まとめ
+
+- **述語**は「値を受け取って `Prop` を返す関数 `α → Prop`」。
+- **`∀ x, P x`** は依存関数型（Π型）、**`∃ x, P x`** は依存ペア（`Exists`）。
+- **等式 `=`** は `Eq.refl` で定義され、定義の展開で一致するなら **`rfl`**、既存の等式で書き換えるなら **`rw`** を使う。
+
+いよいよ道具はすべて揃いました！  
+次の [第9章：自然数の証明と構造的帰納法](/chapters/09-nat-proofs) では、自作の自然数 `MyNat` についての定理を**構造的帰納法**で証明します。

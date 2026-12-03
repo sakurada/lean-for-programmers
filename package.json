@@ -1,0 +1,17 @@
+{
+  "name": "lean-for-programmers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "プログラマのためのLean 4入門 — ハンズオンWeb教材",
+  "type": "module",
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "lean:check": "cd lean-examples && lake build"
+  },
+  "devDependencies": {
+    "markdown-it-cjk-friendly": "^3.0.0",
+    "vitepress": "^1.6.3"
+  }
+}

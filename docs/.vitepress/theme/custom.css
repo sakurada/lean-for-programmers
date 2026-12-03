@@ -1,0 +1,78 @@
+:root {
+  --vp-c-brand-1: #3b5bdb;
+  --vp-c-brand-2: #4c6ef5;
+  --vp-c-brand-3: #5c7cfa;
+  --vp-c-brand-soft: rgba(59, 91, 219, 0.12);
+}
+
+.dark {
+  --vp-c-brand-1: #748ffc;
+  --vp-c-brand-2: #91a7ff;
+  --vp-c-brand-3: #bac8ff;
+  --vp-c-brand-soft: rgba(116, 143, 252, 0.16);
+}
+
+/* Lean 4 Web ランチャー付きコードブロック */
+.lean-code-wrapper {
+  margin: 1.25rem 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--vp-c-bg-soft);
+}
+
+.lean-code-wrapper div[class*='language-'] {
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+.lean-code-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--vp-c-bg-alt);
+  border-bottom: 1px solid var(--vp-c-divider);
+  font-size: 0.82rem;
+  flex-wrap: wrap;
+}
+
+.lean-code-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lean-code-lang {
+  font-weight: 700;
+  color: var(--vp-c-text-1);
+}
+
+.lean-prelude-badge {
+  font-size: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
+.lean-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.75rem;
+  border-radius: 6px;
+  background: var(--vp-c-brand-1);
+  color: #ffffff !important;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-decoration: none !important;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.lean-play-btn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
