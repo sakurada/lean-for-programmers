@@ -22,6 +22,12 @@ theorem imp_trans_tactic (P Q R : Prop) : (P → Q) → (Q → R) → (P → R) 
   apply hpq
   exact hp
 
+theorem imp_trans_forward (P Q R : Prop) : (P → Q) → (Q → R) → (P → R) := by
+  intro hpq hqr hp
+  have hq : Q := hpq hp
+  have hr : R := hqr hq
+  exact hr
+
 -- Exercise 6.1 solution
 theorem or_comm_tactic (P Q : Prop) : P ∨ Q → Q ∨ P := by
   intro h

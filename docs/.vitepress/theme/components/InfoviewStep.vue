@@ -7,6 +7,8 @@ export interface StepItem {
   code: string
   highlightLines?: number[]
   tacticState: string
+  proofTerm?: string
+  proofTermTitle?: string
   note: string
   stateTitle?: string
 }
@@ -84,6 +86,13 @@ function next() {
         </div>
         <pre class="state-view"><code>{{ currentStep.tacticState }}</code></pre>
       </div>
+    </div>
+
+    <div v-if="currentStep.proofTerm" class="infoview-proof-term">
+      <div class="pane-label proof-term-label">
+        {{ currentStep.proofTermTitle || '🧩 裏側で組み立てられている証明項（? が残りの穴）' }}
+      </div>
+      <pre class="proof-term-view"><code>{{ currentStep.proofTerm }}</code></pre>
     </div>
 
     <div class="infoview-note">
@@ -247,6 +256,26 @@ function next() {
 
 .line-text {
   white-space: pre;
+}
+
+.infoview-proof-term {
+  border-bottom: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+}
+
+.proof-term-label {
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+}
+
+.proof-term-view {
+  margin: 0;
+  padding: 0.75rem 0.95rem;
+  overflow-x: auto;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--vp-c-text-1);
 }
 
 .infoview-note {

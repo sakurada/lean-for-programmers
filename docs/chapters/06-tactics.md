@@ -27,33 +27,42 @@ Lean の**タクティク（tactic）**とは、まさにこの「穴を空け�
 | ゴール `P ∧ Q` を2つのサブゴールに分割する | `And.intro _ _` | `constructor` |
 | ゴール `P ∨ Q` の左側／右側を示すことに決める | `Or.inl _` / `Or.inr _` | `left` / `right` |
 | 仮定 `h : P ∧ Q` や `h : P ∨ Q` を分解・場合分けする | `match h with ...` | `cases h with ...` |
+| 手元の仮定から中間結果の項 `e : A` を自分で作る（前向き推論） | `let h : A := e; _` | `have h : A := e` |
 
 ## 6.2 第5章の証明をタクティクで書き直してみよう
 
 第5章でベタ書きした分配律 `P ∧ (Q ∨ R) → (P ∧ Q) ∨ (P ∧ R)` を、今度はタクティクで書いてみましょう。  
-各行にカーソルを置いたとき、Infoview（型推論が提示してくれるゴール）がどう変化するか、下のステップ解説で確認してください！
+各行にカーソルを置いたとき、**Infoview のゴール状態**と**裏側で組み立てられている証明項（`?` が残りの穴）**がどう対応して変化するか、下のステップ解説で確認してください！
 
 <InfoviewStep v-bind="step6" />
 
+## 6.3 後ろ向き推論（`apply`）と前向き推論（`have`）
+
+タクティクで証明を組み立てるとき、大きく分けて**2つの進め方**があります。三段論法 `(P → Q) → (Q → R) → (P → R)` を題材に、両方を見比べてみましょう。
+
 ### 後ろ向き推論（`apply`）の気持ちよさ
 
-タクティクの中でも特に便利なのが **`apply`** です。  
-たとえば三段論法 `(P → Q) → (Q → R) → (P → R)` を `apply` で証明してみましょう。
+1つ目は、**ゴールから逆算して進める「後ろ向き推論（Backward reasoning）」**です。代表格が **`apply`** タクティクです。
 
-```lean play
-theorem imp_trans_tactic (P Q R : Prop) : (P → Q) → (Q → R) → (P → R) := by
-  intro hpq hqr hp
-  -- 今のゴールは ⊢ R。hqr : Q → R があるので、Q を示せばよい！
-  apply hqr
-  -- ゴールが ⊢ Q に変わった！hpq : P → Q があるので、P を示せばよい！
-  apply hpq
-  -- ゴールが ⊢ P に変わった！手元に hp : P がある！
-  exact hp
-```
+**「ゴール `R` を示すには `Q` を示せばよい → `Q` を示すには `P` を示せばよい → `P` は仮定にある！」**とゴール側から辿っていくと、裏側では**外側から関数の皮を被せて、穴をどんどん内側へ押し込む**形で証明項が組み上がります。
 
-このように、**「ゴール `R` を示すには `Q` を示せばよい → `Q` を示すには `P` を示せばよい → `P` は仮定にある！」**とゴールから逆算して進められる（後ろ向き推論）のがタクティクの大きな魅力です。
+<InfoviewStep v-bind="step6_backward" />
 
-## 6.3 タネ明かし：`#print` で裏側の証明項を覗く
+### 前向き推論（自分で項をつくる：`have`）
+
+2つ目は、**手元の仮定を組み合わせて自分で新しい項（中間結果）を作り、ゴールに近づけていく「前向き推論（Forward reasoning）」**です。
+
+Lean のタクティクモードでは、プログラミングの `let` と同じ感覚で **`have 名前 : 型 := 式`** と書くことで、自分で作った証明項を新しい仮定としてコンテキストに追加できます。
+
+<InfoviewStep v-bind="step6_forward" />
+
+::: tip 後ろ向き推論と前向き推論はどう使い分ける？
+- **後ろ向き推論（`apply`, `constructor`, `left`, `right`）**：ゴールが明確で、「このゴールを作るには何が必要か」を逆算しやすいときに便利です。
+- **前向き推論（`have`）**：手元の仮定を組み合わせて意味のある中間事実に名前を付けたいときや、直感的に「まず A から B が言えて、次に B から C が言える」と順を追って書きたいときに読みやすくなります。
+- `have hq : Q := by ...` のように、中間事実の証明の中だけタクティクを使うこともできます。実際の証明では、**後ろ向き推論と前向き推論を自由に組み合わせて使います**！
+:::
+
+## 6.4 タネ明かし：`#print` で裏側の証明項を覗く
 
 「タクティクは裏側で普通の証明項を組み立てているだけ」ということを、`#print` コマンドで実際に確かめてみましょう！
 
@@ -113,7 +122,8 @@ const step6 = {
       highlightLines: [2],
       tacticState: `P Q R : Prop
 ⊢ P ∧ (Q ∨ R) → (P ∧ Q) ∨ (P ∧ R)`,
-      note: 'by に入った直後は、命題全体が1つのゴール（穴）になっています。',
+      proofTerm: `?goal`,
+      note: 'by に入った直後は、証明全体が1つの大きな穴 ?goal になっています。',
     },
     {
       label: 'intro h で仮定を取り出す',
@@ -124,7 +134,8 @@ const step6 = {
       tacticState: `P Q R : Prop
 h : P ∧ (Q ∨ R)
 ⊢ (P ∧ Q) ∨ (P ∧ R)`,
-      note: 'intro h により、矢印の左辺が仮定 h としてコンテキストに入り、残りのゴールが (P ∧ Q) ∨ (P ∧ R) に変わりました。',
+      proofTerm: `fun h => ?goal`,
+      note: 'intro h は裏側で fun h => ?goal という無名関数の外枠を作り、残りの穴 ?goal の型を (P ∧ Q) ∨ (P ∧ R) に進めます。',
     },
     {
       label: 'cases h で And を分解',
@@ -139,7 +150,10 @@ P Q R : Prop
 hp : P
 hqr : Q ∨ R
 ⊢ (P ∧ Q) ∨ (P ∧ R)`,
-      note: 'cases h でペアを分解すると、hp : P と hqr : Q ∨ R という2つの仮定に分かれます。',
+      proofTerm: `fun h =>
+  match h with
+  | And.intro hp hqr => ?intro`,
+      note: 'cases h は裏側で h に対する match を作り、hp : P と hqr : Q ∨ R を取り出した状態で新しい穴 ?intro を残します。',
     },
     {
       label: 'cases hqr で Or を場合分け',
@@ -163,10 +177,47 @@ P Q R : Prop
 hp : P
 hr : R
 ⊢ (P ∧ Q) ∨ (P ∧ R)`,
-      note: 'hqr : Q ∨ R を cases で分解すると、inl と inr の2つのサブゴールに自動で分岐します！',
+      proofTerm: `fun h =>
+  match h with
+  | And.intro hp hqr =>
+    match hqr with
+    | Or.inl hq => ?inl
+    | Or.inr hr => ?inr`,
+      note: 'hqr : Q ∨ R を cases で分解すると、match の2分岐に対応して ?inl と ?inr の2つの穴（サブゴール）に分かれます！',
     },
     {
-      label: 'left → constructor で穴を細分化',
+      label: 'left → constructor で穴を分割',
+      code: `theorem and_or_distrib_tactic (P Q R : Prop) :
+    P ∧ (Q ∨ R) → (P ∧ Q) ∨ (P ∧ R) := by
+  intro h
+  cases h with
+  | intro hp hqr =>
+    cases hqr with
+    | inl hq =>
+      left
+      constructor`,
+      highlightLines: [8, 9],
+      tacticState: `case inl.left
+P Q R : Prop, hp : P, hq : Q
+⊢ P
+
+case inl.right
+P Q R : Prop, hp : P, hq : Q
+⊢ Q
+
+case inr
+P Q R : Prop, hp : P, hr : R
+⊢ (P ∧ Q) ∨ (P ∧ R)`,
+      proofTerm: `fun h =>
+  match h with
+  | And.intro hp hqr =>
+    match hqr with
+    | Or.inl hq => Or.inl (And.intro ?left ?right)
+    | Or.inr hr => ?inr`,
+      note: 'left が Or.inl (...) を、constructor が And.intro ?left ?right を当てはめたため、?inl の穴が ?left (型 P) と ?right (型 Q) の2つに細分化されました！',
+    },
+    {
+      label: 'exact hp / exact hq で左ケースを閉じる',
       code: `theorem and_or_distrib_tactic (P Q R : Prop) :
     P ∧ (Q ∨ R) → (P ∧ Q) ∨ (P ∧ R) := by
   intro h
@@ -178,18 +229,19 @@ hr : R
       constructor
       · exact hp
       · exact hq`,
-      highlightLines: [8, 9, 10, 11],
-      tacticState: `--- constructor 直後のゴール ---
-case inl.left
-P Q R : Prop, hp : P, hq : Q
-⊢ P
-
-case inl.right
-P Q R : Prop, hp : P, hq : Q
-⊢ Q
-
-（2つとも exact で閉じて解決！）`,
-      note: 'left で左側 (P ∧ Q) を選び、constructor で ⊢ P と ⊢ Q の2つに分割。中点 · でそれぞれのゴールに集中して exact hp / exact hq で閉じます。',
+      highlightLines: [10, 11],
+      tacticState: `case inr
+P Q R : Prop
+hp : P
+hr : R
+⊢ (P ∧ Q) ∨ (P ∧ R)`,
+      proofTerm: `fun h =>
+  match h with
+  | And.intro hp hqr =>
+    match hqr with
+    | Or.inl hq => Or.inl (And.intro hp hq)
+    | Or.inr hr => ?inr`,
+      note: '中点 · で各サブゴールに集中して exact hp と exact hq で埋めることで、?left と ?right の穴が消え、残りは ?inr だけになりました！',
     },
     {
       label: '右ケースも閉じて証明完了',
@@ -210,7 +262,162 @@ P Q R : Prop, hp : P, hq : Q
       highlightLines: [12, 13, 14],
       tacticState: `No goals
 （すべての穴が埋まり、証明完了！）`,
-      note: 'inr 側も right と exact And.intro hp hr（ベタ書きの項をそのまま渡すこともできる！）で閉じると、No goals となり証明完了です！',
+      proofTerm: `fun h =>
+  match h with
+  | And.intro hp hqr =>
+    match hqr with
+    | Or.inl hq => Or.inl (And.intro hp hq)
+    | Or.inr hr => Or.inr (And.intro hp hr)`,
+      note: 'inr 側も right と exact And.intro hp hr で埋めると穴がすべて消え、第5章でベタ書きしたのと本質的に同じ証明項が完成します！',
+    },
+  ],
+}
+
+const step6_backward = {
+  title: '後ろ向き推論（apply）：ゴールから逆算して外側から項を組み立てる',
+  playgroundCode: `theorem imp_trans_tactic (P Q R : Prop) : (P → Q) → (Q → R) → (P → R) := by
+  intro hpq hqr hp
+  apply hqr
+  apply hpq
+  exact hp`,
+  steps: [
+    {
+      label: 'intro で前提をすべて取り出す',
+      code: `theorem imp_trans_tactic (P Q R : Prop) :
+    (P → Q) → (Q → R) → (P → R) := by
+  intro hpq hqr hp`,
+      highlightLines: [3],
+      tacticState: `P Q R : Prop
+hpq : P → Q
+hqr : Q → R
+hp : P
+⊢ R`,
+      proofTerm: `fun hpq hqr hp => ?g1   -- ?g1 : R`,
+      note: '前提3つを受け取り、残りの穴 ?g1 の型（ゴール）は R です。',
+    },
+    {
+      label: 'apply hqr でゴールを Q へ還元',
+      code: `theorem imp_trans_tactic (P Q R : Prop) :
+    (P → Q) → (Q → R) → (P → R) := by
+  intro hpq hqr hp
+  apply hqr`,
+      highlightLines: [4],
+      tacticState: `P Q R : Prop
+hpq : P → Q
+hqr : Q → R
+hp : P
+⊢ Q`,
+      proofTerm: `fun hpq hqr hp => hqr ?g2   -- ?g2 : Q`,
+      note: 'hqr : Q → R を apply すると、?g1 の位置に hqr ?g2 をはめ込みます！外側から hqr の皮が被さり、新しい穴 ?g2 の型が Q になりました。',
+    },
+    {
+      label: 'apply hpq でゴールを P へ還元',
+      code: `theorem imp_trans_tactic (P Q R : Prop) :
+    (P → Q) → (Q → R) → (P → R) := by
+  intro hpq hqr hp
+  apply hqr
+  apply hpq`,
+      highlightLines: [5],
+      tacticState: `P Q R : Prop
+hpq : P → Q
+hqr : Q → R
+hp : P
+⊢ P`,
+      proofTerm: `fun hpq hqr hp => hqr (hpq ?g3)   -- ?g3 : P`,
+      note: 'hpq : P → Q を apply すると、?g2 の位置に hpq ?g3 が入ります。残りの穴 ?g3 の型は P です！',
+    },
+    {
+      label: 'exact hp で穴を閉じて完了',
+      code: `theorem imp_trans_tactic (P Q R : Prop) :
+    (P → Q) → (Q → R) → (P → R) := by
+  intro hpq hqr hp
+  apply hqr
+  apply hpq
+  exact hp`,
+      highlightLines: [6],
+      tacticState: `No goals`,
+      proofTerm: `fun hpq hqr hp => hqr (hpq hp)`,
+      note: '最後の穴 ?g3 に仮定 hp をはめ込めば、hqr (hpq hp) が完成します！',
+    },
+  ],
+}
+
+const step6_forward = {
+  title: '前向き推論（have）：手元の仮定から自分で項を作って積み上げる',
+  playgroundCode: `theorem imp_trans_forward (P Q R : Prop) : (P → Q) → (Q → R) → (P → R) := by
+  intro hpq hqr hp
+  have hq : Q := hpq hp
+  have hr : R := hqr hq
+  exact hr`,
+  steps: [
+    {
+      label: 'intro で前提を取り出す',
+      code: `theorem imp_trans_forward (P Q R : Prop) :
+    (P → Q) → (Q → R) → (P → R) := by
+  intro hpq hqr hp`,
+      highlightLines: [3],
+      tacticState: `P Q R : Prop
+hpq : P → Q
+hqr : Q → R
+hp : P
+⊢ R`,
+      proofTerm: `fun hpq hqr hp => ?g1   -- ?g1 : R`,
+      note: 'スタート地点は同じです。今度はゴール R ではなく、手元にある hpq と hp に注目します。',
+    },
+    {
+      label: 'have で Q の項 hq を自分で作る',
+      code: `theorem imp_trans_forward (P Q R : Prop) :
+    (P → Q) → (Q → R) → (P → R) := by
+  intro hpq hqr hp
+  have hq : Q := hpq hp`,
+      highlightLines: [4],
+      tacticState: `P Q R : Prop
+hpq : P → Q
+hqr : Q → R
+hp : P
+hq : Q
+⊢ R`,
+      proofTerm: `fun hpq hqr hp =>
+  let hq : Q := hpq hp
+  ?g2   -- ?g2 : R`,
+      note: 'hpq hp という項を自分で作って hq : Q と名付けました！ゴール ⊢ R は変わりませんが、Infoview の仮定に hq : Q が増えています。',
+    },
+    {
+      label: 'have で R の項 hr を自分で作る',
+      code: `theorem imp_trans_forward (P Q R : Prop) :
+    (P → Q) → (Q → R) → (P → R) := by
+  intro hpq hqr hp
+  have hq : Q := hpq hp
+  have hr : R := hqr hq`,
+      highlightLines: [5],
+      tacticState: `P Q R : Prop
+hpq : P → Q
+hqr : Q → R
+hp : P
+hq : Q
+hr : R
+⊢ R`,
+      proofTerm: `fun hpq hqr hp =>
+  let hq : Q := hpq hp
+  let hr : R := hqr hq
+  ?g3   -- ?g3 : R`,
+      note: 'さらに hqr hq で hr : R を作りました！これでゴール ⊢ R に一致する仮定 hr が手元に揃いました。',
+    },
+    {
+      label: 'exact hr で証明完了',
+      code: `theorem imp_trans_forward (P Q R : Prop) :
+    (P → Q) → (Q → R) → (P → R) := by
+  intro hpq hqr hp
+  have hq : Q := hpq hp
+  have hr : R := hqr hq
+  exact hr`,
+      highlightLines: [6],
+      tacticState: `No goals`,
+      proofTerm: `fun hpq hqr hp =>
+  let hq : Q := hpq hp
+  let hr : R := hqr hq
+  hr`,
+      note: 'exact hr で完了！このように、自分で中間結果の項を組み立てて仮定を増やしていくのが前向き推論です（もちろん直接 exact hqr (hpq hp) と書いても OK です）。',
     },
   ],
 }
@@ -283,7 +490,8 @@ const ex6_3 = {
 ## まとめ
 
 - タクティク（`by ...`）は、証明項に穴（メタ変数）を残したまま、**型推論が教えてくれるゴールと仮定を見ながら1ステップずつ穴を埋めていく対話的ツール**。
-- 基本タクティク：`intro`, `exact`, `apply`, `constructor`, `left`, `right`, `cases`。
+- 基本タクティク：`intro`, `exact`, `apply`, `have`, `constructor`, `left`, `right`, `cases`。
+- ゴールから逆算する**後ろ向き推論（`apply`）**と、手元の仮定から中間結果の項を作る**前向き推論（`have`）**を組み合わせて証明を進める。
 - `#print` で確認できるように、タクティクが最終的に生成しているのは第5章とまったく同じ「証明項」である。
 
 ここまでで命題論理の証明ができるようになりました。  
