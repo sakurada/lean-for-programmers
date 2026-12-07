@@ -41,7 +41,7 @@ def isWeekend (d : Weekday) : Bool :=
 - `match ... with` は網羅性チェックが行われます。ケースの書き漏れがあるとコンパイルエラーになります。
 
 ::: tip 関数型プログラミングのどの機能？
-`inductive` は**代数的データ型（直和型）**の定義、`match` は**パターンマッチ**、`deriving` は**型クラスのインスタンス自動導出**にあたります（Rust の `enum` / `match` / `#[derive]`、Haskell の `data` / `case` / `deriving` に相当）。
+`inductive` は**代数的データ型（直和型）**の定義、`match` は**パターンマッチ**、`deriving` は**型クラスのインスタンス自動導出**にあたります（後の2つは Rust の `match` / `#[derive]`、Haskell の `case` / `deriving` に相当）。
 :::
 
 ## 2.2 自作の自然数 `MyNat`
