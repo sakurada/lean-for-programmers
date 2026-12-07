@@ -40,6 +40,10 @@ def isWeekend (d : Weekday) : Bool :=
 - `deriving Repr, BEq` を付けておくと、`#eval` での表示（`Repr`）と `==` による比較（`BEq`）が自動生成されます。
 - `match ... with` は網羅性チェックが行われます。ケースの書き漏れがあるとコンパイルエラーになります。
 
+::: tip 関数型プログラミングのどの機能？
+`inductive` は**代数的データ型（直和型）**の定義、`match` は**パターンマッチ**、`deriving` は**型クラスのインスタンス自動導出**にあたります（Rust の `enum` / `match` / `#[derive]`、Haskell の `data` / `case` / `deriving` に相当）。
+:::
+
 ## 2.2 自作の自然数 `MyNat`
 
 いよいよ自然数をゼロから定義します。数学のペアノの公理にならい、自然数は次の2通りだけで構成されます。
