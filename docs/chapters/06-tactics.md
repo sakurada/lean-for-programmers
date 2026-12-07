@@ -99,6 +99,7 @@ fun P Q R hpq hqr hp => hqr (hpq hp)
 <script setup>
 const step6 = {
   title: '分配律をタクティクで1ステップずつ証明する',
+  fileName: '6_2_steps.lean',
   playgroundCode: `theorem and_or_distrib_tactic (P Q R : Prop) :
     P ∧ (Q ∨ R) → (P ∧ Q) ∨ (P ∧ R) := by
   intro h
@@ -275,6 +276,7 @@ hr : R
 
 const step6_backward = {
   title: '後ろ向き推論（apply）：ゴールから逆算して外側から項を組み立てる',
+  fileName: '6_3_steps.lean',
   playgroundCode: `theorem imp_trans_tactic (P Q R : Prop) : (P → Q) → (Q → R) → (P → R) := by
   intro hpq hqr hp
   apply hqr
@@ -344,6 +346,7 @@ hp : P
 
 const step6_forward = {
   title: '前向き推論（have）：手元の仮定から自分で項を作って積み上げる',
+  fileName: '6_3_steps_2.lean',
   playgroundCode: `theorem imp_trans_forward (P Q R : Prop) : (P → Q) → (Q → R) → (P → R) := by
   intro hpq hqr hp
   have hq : Q := hpq hp

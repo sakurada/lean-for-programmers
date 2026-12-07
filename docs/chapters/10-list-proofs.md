@@ -109,6 +109,7 @@ theorem MyList.reverse_append {α : Type} (xs ys : MyList α) :
 <script setup>
 const step10 = {
   title: 'MyList.reverse (MyList.reverse xs) = xs の証明',
+  fileName: '10_3_steps.lean',
   prelude: 'myListWithLemmas',
   playgroundCode: `theorem MyList.reverse_reverse {α : Type} (xs : MyList α) :
     MyList.reverse (MyList.reverse xs) = xs := by

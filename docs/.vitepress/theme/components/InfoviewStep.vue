@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { buildLeanWebUrl } from '../../preludes'
+import { buildLeanWebUrl, buildLeanDownloadUrl } from '../../preludes'
 
 export interface StepItem {
   label: string
@@ -18,6 +18,8 @@ const props = defineProps<{
   steps: StepItem[]
   playgroundCode?: string
   prelude?: string
+  // ダウンロードする .lean ファイルの名前（例：'6_2_steps.lean'）
+  fileName?: string
 }>()
 
 const currentIndex = ref(0)
@@ -25,10 +27,12 @@ const currentIndex = ref(0)
 const currentStep = computed(() => props.steps[currentIndex.value])
 const codeLines = computed(() => currentStep.value.code.split('\n'))
 
-const playUrl = computed(() => {
-  const code = props.playgroundCode ?? currentStep.value.code
-  return buildLeanWebUrl(code, props.prelude)
-})
+const playCode = computed(() => props.playgroundCode ?? currentStep.value.code)
+const playUrl = computed(() => buildLeanWebUrl(playCode.value, props.prelude))
+
+// Lean 4 Web が使えないときのための .lean ファイルのダウンロード（「Lean 4 Web で確認」と同じ内容）
+const downloadUrl = computed(() => buildLeanDownloadUrl(playCode.value, props.prelude))
+const downloadName = computed(() => props.fileName ?? 'steps.lean')
 
 function isHighlighted(lineIndex: number): boolean {
   const lines = currentStep.value.highlightLines ?? []
@@ -51,9 +55,19 @@ function next() {
         <span class="infoview-badge">Infoview ステップ解説</span>
         <strong v-if="title">{{ title }}</strong>
       </div>
-      <a class="lean-play-btn" :href="playUrl" target="_blank" rel="noopener noreferrer">
-        ▶ Lean 4 Web で確認
-      </a>
+      <div class="infoview-header-actions">
+        <a
+          class="lean-download-btn"
+          :href="downloadUrl"
+          :download="downloadName"
+          title="Lean 4 Web が使えないときは、手元の Lean 4 で開けます"
+        >
+          ⬇ {{ downloadName }}
+        </a>
+        <a class="lean-play-btn" :href="playUrl" target="_blank" rel="noopener noreferrer">
+          ▶ Lean 4 Web で確認
+        </a>
+      </div>
     </div>
 
     <div class="infoview-tabs" role="tablist">
@@ -123,6 +137,13 @@ function next() {
   border-radius: 10px;
   overflow: hidden;
   background: var(--vp-c-bg-soft);
+}
+
+.infoview-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .infoview-header {
