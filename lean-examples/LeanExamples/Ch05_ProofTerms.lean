@@ -1,7 +1,7 @@
 -- Verification module for Chapter 5: Propositional Proof Terms
 namespace Ch05
 
-theorem imp_self (P : Prop) : P → P :=
+theorem imp_self_demo (P : Prop) : P → P :=
   fun hp => hp
 
 theorem imp_trans (P Q R : Prop) : (P → Q) → (Q → R) → (P → R) :=

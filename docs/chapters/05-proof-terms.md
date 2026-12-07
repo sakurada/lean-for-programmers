@@ -13,7 +13,7 @@
 
 ```lean play
 -- 1. 恒等律：P ならば P（恒等関数そのもの！）
-theorem imp_self (P : Prop) : P → P :=
+theorem imp_self_demo (P : Prop) : P → P :=
   fun hp => hp
 
 -- 2. 三段論法：(P → Q) かつ (Q → R) ならば (P → R)（関数の合成！）
