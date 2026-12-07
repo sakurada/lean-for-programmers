@@ -1,6 +1,31 @@
 import { defineConfig } from 'vitepress'
 import markdownItCjkFriendly from 'markdown-it-cjk-friendly'
-import { buildLeanWebUrl } from './preludes'
+import { buildLeanWebUrl, buildLeanDownloadUrl } from './preludes'
+
+// ダウンロードする .lean ファイルの名前を決める。
+// 直前にある「N.M ...」形式の見出しから節番号を取り（例：2.3 → 2_3.lean）、
+// 同じ節に複数のコードブロックがあるときは 2_3_2.lean, 2_3_3.lean … と連番を付ける。
+// 節番号が取れないページ（はじめに など）は、ページ名（setup.lean, ch06.lean 等）にする。
+function leanFileName(tokens: any[], idx: number, env: any): string {
+  let base: string | null = null
+  for (let i = idx - 1; i >= 0; i--) {
+    if (tokens[i].type === 'heading_open' && /^h[23]$/.test(tokens[i].tag)) {
+      const m = (tokens[i + 1]?.content ?? '').match(/^(\d+)\.(\d+)/)
+      if (m) {
+        base = `${m[1]}_${m[2]}`
+        break
+      }
+    }
+  }
+  if (!base) {
+    const rel: string = env?.relativePath ?? 'code.md'
+    const chapter = rel.match(/(?:^|\/)(\d{2})-[^/]*\.md$/)
+    base = chapter ? `ch${chapter[1]}` : rel.replace(/^.*\//, '').replace(/\.md$/, '')
+  }
+  const counts: Record<string, number> = (env.__leanFileCounts ??= {})
+  counts[base] = (counts[base] ?? 0) + 1
+  return counts[base] === 1 ? `${base}.lean` : `${base}_${counts[base]}.lean`
+}
 
 export default defineConfig({
   lang: 'ja-JP',
@@ -90,6 +115,8 @@ export default defineConfig({
         token.info = originalInfo
 
         const url = buildLeanWebUrl(token.content, preludeKey)
+        const fileName = leanFileName(tokens, idx, env)
+        const downloadUrl = buildLeanDownloadUrl(token.content, preludeKey)
         const preludeBadge = preludeKey
           ? `<span class="lean-prelude-badge">前提定義（${preludeKey}）自動付与</span>`
           : ''
@@ -100,7 +127,10 @@ export default defineConfig({
       <span class="lean-code-lang">Lean 4</span>
       ${preludeBadge}
     </div>
-    <a class="lean-play-btn" href="${url}" target="_blank" rel="noopener noreferrer">▶ Lean 4 Web で開く</a>
+    <div class="lean-code-toolbar-right">
+      <a class="lean-download-btn" href="${downloadUrl}" download="${fileName}" title="Lean 4 Web が使えないときは、手元の Lean 4 で開けます">⬇ ${fileName}</a>
+      <a class="lean-play-btn" href="${url}" target="_blank" rel="noopener noreferrer">▶ Lean 4 Web で開く</a>
+    </div>
   </div>
   ${rendered}
 </div>`

@@ -76,3 +76,31 @@
   opacity: 0.9;
   transform: translateY(-1px);
 }
+
+.lean-code-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* .lean ファイルのダウンロードボタン（Lean 4 Web が使えないとき用の控えめなボタン） */
+.lean-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--vp-c-brand-1);
+  background: var(--vp-c-bg);
+  color: var(--vp-c-brand-1) !important;
+  font-weight: 600;
+  font-size: 0.8rem;
+  font-family: var(--vp-font-family-mono);
+  text-decoration: none !important;
+  transition: background 0.15s ease;
+}
+
+.lean-download-btn:hover {
+  background: var(--vp-c-brand-soft);
+}
