@@ -138,6 +138,7 @@ inductive Or (a b : Prop) : Prop where
 ```
 
 - **導入（`P ∨ Q` を作る）**：`P` の証明があれば `Or.inl hp`、`Q` の証明があれば `Or.inr hq` で構築する。
+  - ※ `inl` / `inr` は **Injection Left / Injection Right**（イン・レフト／イン・ライト）の略で、直和型の「左側から値を作る」「右側から値を作る」コンストラクタの伝統的な名前です（Injection は数学用語で「単射」。ここでは直和への入射を表します）。
 - **除去（`P ∨ Q` を使う）**：`match h with | Or.inl hp => ... | Or.inr hq => ...`（あるいは `Or.elim`）で場合分けする。両方のケースで同じ結論 `R` を導ければ、`P ∨ Q` から `R` が導ける！
 
 ### 4. 真 `True`・偽 `False`・否定 `¬P`
