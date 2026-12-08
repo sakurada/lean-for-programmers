@@ -65,7 +65,7 @@ theorem exists_zero : ∃ (n : MyNat), n = .zero := by
   -- ゴールが .zero = .zero になる（次節の rfl で閉じられる！）
 
 -- 存在量化子の仮定を分解して使う例
-theorem exists_and_left (α : Type) (P Q : α → Prop) :
+theorem exists_and_left_demo (α : Type) (P Q : α → Prop) :
     (∃ x, P x ∧ Q x) → (∃ x, P x) := by
   intro h
   cases h with
