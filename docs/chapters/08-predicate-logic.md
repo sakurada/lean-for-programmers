@@ -47,10 +47,13 @@ theorem forall_demo_tactic (α : Type) (P Q : α → Prop) :
 
 「ある `x : α` が存在して `P x` を満たす」という命題は **`∃ (x : α), P x`** と書きます（`∃` は `\exists` で入力、またはそのまま `exists (x : α), P x` と書いても同じです）。
 
-これは第7章の依存ペア `(x : α) × B x` の `Prop` 版（`Exists`）です！
+この命題が正しいことを示すには、条件を満たす**具体的な値 `x : α`** と、その値 `x` について **`P x` が成り立つことの証明**の両方を用意する必要があります。つまり、**「具体的な `α` 型の値 `x`」と「その `x` に対する `P x` の証明」のペア**を作ることにほかなりません。  
+2つ目の要素の型 `P x` が1つ目の要素の値 `x` に依存しているので、これはまさに第7章の**依存ペア `(x : α) × B x` の `Prop` 版（`Exists`）**です！
 
 ```lean
 -- Lean 標準ライブラリでの Exists の定義イメージ
+-- コンストラクタ intro に、具体的な値 w : α とその証明 h : p w の（依存）ペアを渡すと、
+-- Exists p 型の値（＝「∃ x, p x」の証明）が作れる
 inductive Exists {α : Sort u} (p : α → Prop) : Prop where
   | intro (w : α) (h : p w) : Exists p
 ```
@@ -59,13 +62,26 @@ inductive Exists {α : Sort u} (p : α → Prop) : Prop where
 - **証明の使い方（除去）**：`And` とまったく同じように **`cases h with | intro w hw => ...`** で証拠 `w` とその性質 `hw : P w` を取り出します。
 
 ```lean play:myNat
--- 「ある n : MyNat が存在して n = .zero」を証明する
-theorem exists_zero : ∃ (n : MyNat), n = .zero := by
-  exists .zero
-  -- ゴールが .zero = .zero になる（次節の rfl で閉じられる！）
+-- 「ある n : MyNat が存在して n = .zero」を証明する（ベタ書き）
+-- rfl は x = x という形の恒等式の証明（反射律、次節で解説）。
+-- 証拠 .zero と .zero = .zero の証明 rfl のペアを作る（⟨.zero, rfl⟩ でも同じ）
+theorem exists_zero : ∃ (n : MyNat), n = .zero :=
+  Exists.intro .zero rfl
 
--- 存在量化子の仮定を分解して使う例
+-- 同じ証明をタクティクで書く
+theorem exists_zero_tactic : ∃ (n : MyNat), n = .zero := by
+  exists .zero
+  -- 残ったゴール .zero = .zero は rfl が自動適用されて閉じる
+
+-- 存在量化子の仮定を分解して使う例（ベタ書き）
 theorem exists_and_left_demo (α : Type) (P Q : α → Prop) :
+    (∃ x, P x ∧ Q x) → (∃ x, P x) :=
+  fun h =>
+    match h with
+    | Exists.intro w hw => Exists.intro w hw.left
+
+-- 同じ証明をタクティクで書く
+theorem exists_and_left_demo_tactic (α : Type) (P Q : α → Prop) :
     (∃ x, P x ∧ Q x) → (∃ x, P x) := by
   intro h
   cases h with
@@ -73,6 +89,13 @@ theorem exists_and_left_demo (α : Type) (P Q : α → Prop) :
     exists w
     exact hw.left
 ```
+
+::: tip `exists` は残ったゴールが自明なら自動で閉じてくれる
+`exists w` は本来ゴールを `P w` に変えるタクティクですが、残ったゴールが `.zero = .zero` のように `rfl`（次節）でそのまま示せる等式や、すでに手元にある仮定と一致する場合は、Lean 4 が自動で `rfl` や `exact` を適用して証明を閉じてくれます。
+
+- `exists_zero_tactic` では `exists .zero` の1行だけでゴールが消えるため、次の行に `rfl` を足すと逆に `No goals to be solved` エラーになります。
+- 一方 `exists_and_left_demo_tactic` では、残ったゴール `P w` が仮定 `hw : P w ∧ Q w` の一部（`hw.left`）なので自動では閉じず、`exact hw.left` を書いて完了させています。
+:::
 
 ### カリー＝ハワード対応の完成版
 

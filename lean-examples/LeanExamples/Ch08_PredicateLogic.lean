@@ -18,10 +18,19 @@ theorem forall_demo_tactic (α : Type) (P Q : α → Prop) :
   apply hpq x
   exact hp x
 
-theorem exists_zero : ∃ (n : MyNat), n = .zero := by
+theorem exists_zero : ∃ (n : MyNat), n = .zero :=
+  Exists.intro .zero rfl
+
+theorem exists_zero_tactic : ∃ (n : MyNat), n = .zero := by
   exists .zero
 
 theorem exists_and_left_demo (α : Type) (P Q : α → Prop) :
+    (∃ x, P x ∧ Q x) → (∃ x, P x) :=
+  fun h =>
+    match h with
+    | Exists.intro w hw => Exists.intro w hw.left
+
+theorem exists_and_left_demo_tactic (α : Type) (P Q : α → Prop) :
     (∃ x, P x ∧ Q x) → (∃ x, P x) := by
   intro h
   cases h with
