@@ -61,6 +61,18 @@ TypeScript や Rust などの一般的なプログラミング言語では「値
 #check Type          -- Type : Type 1
 ```
 
+::: tip `True.intro` の `intro` とは？
+`intro` は **Introduction（導入）** の略で、`True.intro` は「`True` という命題の証明を作るためのコンストラクタ」です。標準ライブラリでは `inductive True : Prop where | intro : True` のように定義されています（4.3 で詳しく見ます）。データ型のコンストラクタと並べると次のようになります。
+
+| 型 | コンストラクタ |
+| :--- | :--- |
+| `Nat` | `Nat.zero`, `Nat.succ` |
+| `Bool` | `Bool.true`, `Bool.false` |
+| `Unit` | `Unit.unit` |
+| `True` | `True.intro` |
+| `False` | （存在しない） |
+:::
+
 ### なぜ `Type` と `Prop` の2種類に分かれているのか？
 
 データ型（`Type`）と命題（`Prop`）はどちらも「型」ですが、Lean 4 があえて両者を分けているのには大切な理由があります。
