@@ -116,8 +116,18 @@ theorem MyList.reverse_append {α : Type} (xs ys : MyList α) :
 `,
 }
 
-export function buildLeanWebUrl(code: string, preludeKey?: string): string {
+// 前提定義（プレリュード）を先頭に付けた、単体で実行できる Lean 4 ソース全体を返す
+export function buildLeanSource(code: string, preludeKey?: string): string {
   const prefix = preludeKey && PRELUDES[preludeKey] ? PRELUDES[preludeKey] : ''
-  const fullCode = `${prefix}${code.trim()}\n`
-  return `https://live.lean-lang.org/#code=${encodeURIComponent(fullCode)}`
+  return `${prefix}${code.trim()}\n`
+}
+
+export function buildLeanWebUrl(code: string, preludeKey?: string): string {
+  return `https://live.lean-lang.org/#code=${encodeURIComponent(buildLeanSource(code, preludeKey))}`
+}
+
+// Lean 4 Web が落ちているときでも手元（VS Code や `lean` コマンド）で試せるよう、
+// 同じソースを .lean ファイルとしてダウンロードするための data URI を返す
+export function buildLeanDownloadUrl(code: string, preludeKey?: string): string {
+  return `data:text/plain;charset=utf-8,${encodeURIComponent(buildLeanSource(code, preludeKey))}`
 }

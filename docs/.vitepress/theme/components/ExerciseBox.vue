@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { buildLeanWebUrl } from '../../preludes'
+import { useData } from 'vitepress'
+import { buildLeanWebUrl, buildLeanDownloadUrl } from '../../preludes'
 
 const props = defineProps<{
   title: string
@@ -17,6 +18,20 @@ const showSolution = ref(false)
 
 const starterUrl = computed(() => buildLeanWebUrl(props.starterCode, props.prelude))
 const solutionUrl = computed(() => buildLeanWebUrl(props.solutionCode, props.prelude))
+
+// Lean 4 Web が使えないときのための .lean ファイルのダウンロード
+// 「演習 2.1：...」なら ex2_1.lean / ex2_1_solution.lean。番号のない題名のときはページ名から作る
+const { page } = useData()
+const baseName = computed(() => {
+  const m = props.title.match(/演習\s*(\d+)\.(\d+)/)
+  if (m) return `ex${m[1]}_${m[2]}`
+  const ch = page.value.relativePath.match(/(\d{2})-[^/]*\.md$/)
+  return ch ? `ch${ch[1]}_exercise` : 'exercise'
+})
+const starterFile = computed(() => `${baseName.value}.lean`)
+const solutionFile = computed(() => `${baseName.value}_solution.lean`)
+const starterDownload = computed(() => buildLeanDownloadUrl(props.starterCode, props.prelude))
+const solutionDownload = computed(() => buildLeanDownloadUrl(props.solutionCode, props.prelude))
 </script>
 
 <template>
@@ -26,9 +41,19 @@ const solutionUrl = computed(() => buildLeanWebUrl(props.solutionCode, props.pre
         <span class="exercise-badge">ハンズオン演習</span>
         <strong>{{ title }}</strong>
       </div>
-      <a class="lean-play-btn" :href="starterUrl" target="_blank" rel="noopener noreferrer">
-        ▶ Lean 4 Web で解く
-      </a>
+      <div class="exercise-header-actions">
+        <a
+          class="lean-download-btn"
+          :href="starterDownload"
+          :download="starterFile"
+          title="Lean 4 Web が使えないときは、手元の Lean 4 で開けます"
+        >
+          ⬇ {{ starterFile }}
+        </a>
+        <a class="lean-play-btn" :href="starterUrl" target="_blank" rel="noopener noreferrer">
+          ▶ Lean 4 Web で解く
+        </a>
+      </div>
     </div>
 
     <div class="exercise-body">
@@ -57,9 +82,19 @@ const solutionUrl = computed(() => buildLeanWebUrl(props.solutionCode, props.pre
       <div v-if="showSolution" class="exercise-panel solution-panel">
         <div class="panel-header">
           <span class="panel-title">解答例</span>
-          <a class="lean-play-btn" :href="solutionUrl" target="_blank" rel="noopener noreferrer">
-            ▶ 解答を Lean 4 Web で開く
-          </a>
+          <div class="exercise-header-actions">
+            <a
+              class="lean-download-btn"
+              :href="solutionDownload"
+              :download="solutionFile"
+              title="Lean 4 Web が使えないときは、手元の Lean 4 で開けます"
+            >
+              ⬇ {{ solutionFile }}
+            </a>
+            <a class="lean-play-btn" :href="solutionUrl" target="_blank" rel="noopener noreferrer">
+              ▶ 解答を Lean 4 Web で開く
+            </a>
+          </div>
         </div>
         <pre class="exercise-code"><code>{{ solutionCode }}</code></pre>
         <p v-if="solutionNote" class="solution-note">{{ solutionNote }}</p>
@@ -85,6 +120,13 @@ const solutionUrl = computed(() => buildLeanWebUrl(props.solutionCode, props.pre
   padding: 0.7rem 1rem;
   background: var(--vp-c-brand-soft);
   border-bottom: 1px solid var(--vp-c-divider);
+  flex-wrap: wrap;
+}
+
+.exercise-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
 

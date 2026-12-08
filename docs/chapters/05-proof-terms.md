@@ -96,6 +96,7 @@ theorem and_or_distrib (P Q R : Prop) : P ∧ (Q ∨ R) → (P ∧ Q) ∨ (P ∧
 <script setup>
 const step5 = {
   title: '穴（_）に対する型推論のはたらき',
+  fileName: '5_3_steps.lean',
   playgroundCode: `theorem and_or_distrib (P Q R : Prop) : P ∧ (Q ∨ R) → (P ∧ Q) ∨ (P ∧ R) :=
   fun h =>
     match h.right with

@@ -116,6 +116,7 @@ Lean 4 Web で開いて、`MyNat.add_comm` の各行にカーソルを当てな�
 <script setup>
 const step9 = {
   title: 'MyNat.add n .zero = n を構造的帰納法で証明する',
+  fileName: '9_2_steps.lean',
   prelude: 'myNat',
   playgroundCode: `theorem MyNat.add_zero (n : MyNat) : MyNat.add n .zero = n := by
   induction n with
