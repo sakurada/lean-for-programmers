@@ -46,7 +46,7 @@ theorem add_zero_left (n : MyNat) : MyNat.add .zero n = n := by
 
 <InfoviewStep v-bind="step9" />
 
-### アハ体験：帰納法 ＝ 証明を返す再帰関数！
+### 帰納法 ＝ 証明を返す再帰関数！
 
 実は、`induction` を使わずに**第2章と同じ普通の再帰関数**として `add_zero` の証明項を書くこともできます！
 
