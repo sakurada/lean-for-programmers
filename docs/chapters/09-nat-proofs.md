@@ -91,6 +91,11 @@ theorem MyNat.add_zero_rec : (n : MyNat) → MyNat.add n .zero = n
 
 <InfoviewStep v-bind="step9" />
 
+帰納ステップの中では、9.2 で言葉で追った2つの操作をそのままタクティクで実行しています。
+
+- **`dsimp [MyNat.add]`**：指定した関数の**定義を展開して計算（簡約）する**タクティク（definitional simplify の略）。`MyNat.add (.succ k) .zero` を定義に従って `.succ (MyNat.add k .zero)` へ書き換えます。
+- **`rw [ih]`**：第8章で学んだ**等式による書き換え**タクティク。帰納法の仮定 `ih : MyNat.add k .zero = k` を使ってゴールの一部を置き換えます（書き換え後に両辺が一致すると自動で `rfl` が適用されて証明が終わります）。
+
 ## 9.4 加法の交換律 `add n m = add m n` を証明しよう
 
 次に、`MyNat.add` の交換律 `MyNat.add n m = MyNat.add m n` を証明してみましょう。  
@@ -133,9 +138,9 @@ theorem MyNat.add_comm (n m : MyNat) :
 
 Lean 4 Web で開いて、`MyNat.add_comm` の各行にカーソルを当てながら、ゴールが少しずつ書き換わっていく様子を観察してみてください！
 
-::: tip `dsimp` と `simp` の違い
-- `dsimp [MyNat.add]` は**定義の展開（簡約）だけ**を丁寧に行うタクティクなので、証明の途中経過が追いやすく学習に最適です。
-- 慣れてくると `simp [MyNat.add, ih]` のように書くと、定義展開と書き換えをまとめて自動で行ってくれます。まずは `dsimp` と `rw` で1ステップずつ仕組みを掴みましょう！
+::: tip 定義展開と書き換えを自動化する `simp` タクティク
+- `dsimp [MyNat.add]` は**定義の展開（簡約）だけ**、`rw [ih]` は**指定した等式による1回の書き換え**を行うため、証明の途中経過が追いやすく学習に最適です。
+- 慣れてくると **`simp [MyNat.add, ih]`** のように書くことで、定義展開と等式による書き換えを**何度も自動で繰り返して**一気に単純化できます。まずは `dsimp` と `rw` で1ステップずつ仕組みを掴みましょう！
 :::
 
 ---
