@@ -177,7 +177,8 @@ inductive False : Prop where
 
 ## 4.4 実際に Lean 4 Web で型を確かめてみよう
 
-標準ライブラリの `And`, `Or`, `True`, `False`, `Not` の型定義を `#check` と `#print` で覗いてみましょう。
+標準ライブラリの `And`, `Or`, `True`, `False`, `Not` の定義と型を `#print` と `#check` で覗いてみましょう。  
+コード中の `variable (P Q : Prop)` は「`P`, `Q` は何らかの命題（`Prop`）を表す変数である」という宣言（`variable (hp : P) (hq : Q)` はその証明を表す変数の宣言）で、後ろの `#check` や `example` で共通して使えます。
 
 ```lean play
 #print And
@@ -186,17 +187,35 @@ inductive False : Prop where
 #print False
 #print Not
 
--- 命題はすべて Prop 型を持つ
-#check (True : Prop)
-#check (False : Prop)
-#check fun (P Q : Prop) => (P ∧ Q) → (Q ∨ P)
+-- P, Q が何らかの命題（Prop）であるとする
+variable (P Q : Prop)
+
+-- 命題はすべて Prop 型を持つことが確認できる
+#check True                 -- True : Prop
+#check False                -- False : Prop
+#check (P ∧ Q) → (Q ∨ P)    -- P ∧ Q → Q ∨ P : Prop
 
 -- True の値（証明）は作れる
-#check (True.intro : True)
+#check True.intro           -- True.intro : True
 
--- 仮定 hp : P と hq : Q があれば、P ∧ Q の値（証明）を作れる
-#check fun (P Q : Prop) (hp : P) (hq : Q) => (And.intro hp hq : P ∧ Q)
+-- 仮定 hp : P と hq : Q があるとき、直積（∧）や直和（∨）の値（証明）を組み立てられる
+variable (hp : P) (hq : Q)
+
+-- 直積（P ∧ Q）：And.intro でペアを作り、.left / .right で取り出す
+#check And.intro hp hq           -- ⟨hp, hq⟩ : P ∧ Q（And.intro の省略表記）
+#check (And.intro hp hq).left    -- ⟨hp, hq⟩.left : P
+#check (And.intro hp hq).right   -- ⟨hp, hq⟩.right : Q
+
+-- 直和（P ∨ Q）：Or.inl（左）または Or.inr（右）で組み立てる
+-- （片側だけではもう片方の型が決まらないため、期待する型 : P ∨ Q を添えている）
+#check (Or.inl hp : P ∨ Q)       -- Or.inl hp : P ∨ Q
+#check (Or.inr hq : P ∨ Q)       -- Or.inr hq : P ∨ Q
 ```
+
+::: info `#print` の出力は細かいところまで読めなくて OK！
+`#print` を実行すると `number of parameters: 2` や `@[implicit_reducible]` のような Lean 内部向けの情報も表示されますが、**表示内容がすべて分からなくても問題ありません**。  
+「`And` や `Or`、`True`、`False` も特別な魔法ではなく、何らかのデータ（型や関数）として定義されていて、それぞれ型を持っている」ということが分かれば十分です。
+:::
 
 ## 4.5 第2章の伏線回収：なぜ Lean は無限ループを許さないのか？
 
@@ -218,13 +237,35 @@ theorem loop : False := loop
 <script setup>
 const ex4_1 = {
   title: '演習 4.1：カリー＝ハワード対応で値を作ってみよう',
-  prompt: '仮定 hp : P と hq : Q が与えられたとき、型 (P ∨ Q) ∧ (Q ∧ True) を持つ値（証明項）を構成してください。（命題の証明を定義するときは def の代わりに theorem を使います。）',
-  starterCode: `theorem buildProof (P Q : Prop) (hp : P) (hq : Q) : (P ∨ Q) ∧ (Q ∧ True) :=
+  prompt: '仮定 hp : P と hq : Q を使って、直積（P ∧ Q）・直和（P ∨ Q）・それらを組み合わせた (P ∨ Q) ∧ (Q ∧ True) の3つの型を持つ値（証明項）を順に組み立ててください。',
+  starterCode: `variable (P Q : Prop) (hp : P) (hq : Q)
+
+-- 1. 直積（かつ）：P ∧ Q の値を作る
+example : P ∧ Q :=
+  sorry
+
+-- 2. 直和（または）：P ∨ Q の値を作る（Or.inl / Or.inr のどちらでも OK）
+example : P ∨ Q :=
+  sorry
+
+-- 3. 組み合わせ：(P ∨ Q) ∧ (Q ∧ True) の値を作る
+example : (P ∨ Q) ∧ (Q ∧ True) :=
   sorry`,
-  hint: '外側は And.intro で2つの要素をペアにします。左側は Or.inl hp（または Or.inr hq）、右側は And.intro hq True.intro です。',
-  solutionCode: `theorem buildProof (P Q : Prop) (hp : P) (hq : Q) : (P ∨ Q) ∧ (Q ∧ True) :=
+  hint: '1つ目は And.intro hp hq、2つ目は Or.inl hp（または Or.inr hq）です。3つ目は外側のペアを And.intro で作り、左側に Or.inl hp、右側に And.intro hq True.intro を入れます。',
+  solutionCode: `variable (P Q : Prop) (hp : P) (hq : Q)
+
+-- 1. 直積（かつ）：P ∧ Q の値を作る
+example : P ∧ Q :=
+  And.intro hp hq
+
+-- 2. 直和（または）：P ∨ Q の値を作る
+example : P ∨ Q :=
+  Or.inl hp
+
+-- 3. 組み合わせ：(P ∨ Q) ∧ (Q ∧ True) の値を作る
+example : (P ∨ Q) ∧ (Q ∧ True) :=
   And.intro (Or.inl hp) (And.intro hq True.intro)`,
-  solutionNote: 'Or.inl hp の代わりに Or.inr hq を使っても同じ型 (P ∨ Q) ∧ (Q ∧ True) の正しい値（証明）になります！',
+  solutionNote: '2つ目や3つ目の Or.inl hp は、Or.inr hq に変えても同じ型の正しい値（証明）になります！',
 }
 </script>
 

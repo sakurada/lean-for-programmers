@@ -12,7 +12,17 @@ example (P Q : Prop) (hp : P) (hq : Q) : P ∧ Q :=
   And.intro hp hq
 
 -- Exercise 4.1 solution
-theorem buildProof (P Q : Prop) (hp : P) (hq : Q) : (P ∨ Q) ∧ (Q ∧ True) :=
+section Exercise4_1
+variable (P Q : Prop) (hp : P) (hq : Q)
+
+example : P ∧ Q :=
+  And.intro hp hq
+
+example : P ∨ Q :=
+  Or.inl hp
+
+example : (P ∨ Q) ∧ (Q ∧ True) :=
   And.intro (Or.inl hp) (And.intro hq True.intro)
+end Exercise4_1
 
 end Ch04
