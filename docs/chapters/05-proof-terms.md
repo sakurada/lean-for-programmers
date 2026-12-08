@@ -198,7 +198,7 @@ const ex5_1 = {
   hint: '引数を3つ受け取る関数 fun h hp hq => ... を書き、hp と hq から And.intro で P ∧ Q を作って h に渡します。',
   solutionCode: `theorem curry_prop (P Q R : Prop) : (P ∧ Q → R) → (P → Q → R) :=
   fun h hp hq => h (And.intro hp hq)`,
-  solutionNote: '第1章の演習 1.2（uncurryNat）のちょうど逆方向です！プログラミングの curry 関数とまったく同じコードがそのまま論理の証明になります。',
+  solutionNote: '→ は右結合なので、(P ∧ Q → R) → (P → Q → R) は (P ∧ Q → R) → P → Q → R と同じ意味です（A → B → C → D は A → (B → (C → D)) のこと）。つまり「ペア P ∧ Q を受け取る関数 h」を受け取り、hp と hq を1つずつ受け取って R を返す関数を作ればよいので、fun h hp hq => ... と引数3つの関数として書けます。第1章の演習 1.2（uncurryNat）のちょうど逆方向です！プログラミングの curry 関数とまったく同じコードがそのまま論理の証明になります。',
 }
 
 const ex5_2 = {
