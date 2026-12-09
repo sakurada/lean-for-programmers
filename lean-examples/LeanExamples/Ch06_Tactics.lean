@@ -1,6 +1,15 @@
 -- Verification module for Chapter 6: Interactive Proofs with Tactics
 namespace Ch06
 
+-- Section 6.1: bullets for subgoals created by constructor
+theorem example_bullet (P Q : Prop) :
+    (P → P) ∧ (Q → Q) := by
+  constructor
+  · intro hp
+    exact hp
+  · intro hq
+    exact hq
+
 theorem and_or_distrib_tactic (P Q R : Prop) :
     P ∧ (Q ∨ R) → (P ∧ Q) ∨ (P ∧ R) := by
   intro h
