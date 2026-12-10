@@ -22,6 +22,7 @@ Lean の**タクティク（tactic）**とは、まさにこの「穴を空け�
 | やりたいこと | ベタ書き（穴 `_` 付き） | タクティク |
 | :--- | :--- | :--- |
 | ゴール `P → Q` の前提 `P` を仮定に取り出す | `fun h => _` | `intro h` |
+| ゴール `P → Q → R` の前提 `P` と `Q` を順に仮定に取り出す | `fun hp hq => _` | `intro hp hq`（名前を並べた順に導入） |
 | ゴールにぴったりの項 `e` を当てはめる | `e` | `exact e` |
 | 関数 `f : P → Q` を使ってゴール `Q` を `P` に還元する | `f _` | `apply f` |
 | ゴール `P ∧ Q` を2つのサブゴールに分割する | `And.intro _ _` | `constructor` |
@@ -295,7 +296,7 @@ hqr : Q → R
 hp : P
 ⊢ R`,
       proofTerm: `fun hpq hqr hp => ?g1   -- ?g1 : R`,
-      note: '前提3つを受け取り、残りの穴 ?g1 の型（ゴール）は R です。',
+      note: 'intro hpq hqr hp は intro hpq / intro hqr / intro hp の3行と同じで、名前を並べた順に前提を3つ取り出します。残りの穴 ?g1 の型（ゴール）は R です。',
     },
     {
       label: 'apply hqr でゴールを Q へ還元',
@@ -454,7 +455,7 @@ const ex6_2 = {
   apply hnq
   apply hpq
   exact hp`,
-  solutionNote: '¬Q が Q → False の略記だと知っていると、apply hnq でゴール False を Q に変える流れが自然に書けます！',
+  solutionNote: 'intro hpq hnq hp は intro hpq / intro hnq / intro hp と3行に分けて書くのと同じ意味で、ゴール (P → Q) → (Q → False) → (P → False) の前提が書いた順に hpq, hnq, hp という名前で仮定に入ります。¬Q が Q → False の略記だと知っていると、apply hnq でゴール False を Q に変える流れが自然に書けます！',
 }
 
 const ex6_3 = {
