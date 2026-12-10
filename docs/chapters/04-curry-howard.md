@@ -251,7 +251,7 @@ theorem loop : False := loop
 <script setup>
 const ex4_1 = {
   title: '演習 4.1：カリー＝ハワード対応で値を作ってみよう',
-  prompt: '仮定 hp : P と hq : Q を使って、直積（P ∧ Q）・直和（P ∨ Q）・それらを組み合わせた (P ∨ Q) ∧ (Q ∧ True) の3つの型を持つ値（証明項）を順に組み立ててください。',
+  prompt: '仮定 hp : P と hq : Q を使って、直積（P ∧ Q）・直和（P ∨ Q）・それらを組み合わせた (P ∨ Q) ∧ (Q ∧ True) の3つの型を持つ値（証明項）を順に組み立ててください。And・Or・True・False・Not は 4.3〜4.4 で見た Lean 組み込みのものをそのまま使ってよく、自分で定義し直す必要はありません。',
   starterCode: `variable (P Q : Prop) (hp : P) (hq : Q)
 
 -- 1. 直積（かつ）：P ∧ Q の値を作る
