@@ -8,6 +8,12 @@ open Ch02
 def IsZero (n : MyNat) : Prop :=
   n = .zero
 
+-- = vs == examples (Section 8.1)
+example : (1 == 1) = true := rfl
+example : (1 == 2) = false := rfl
+example : decide (1 = 1) = true := rfl
+example : decide (1 = 2) = false := rfl
+
 theorem forall_demo (α : Type) (P Q : α → Prop) :
     (∀ x, P x → Q x) → (∀ x, P x) → (∀ x, Q x) :=
   fun hpq hp x => hpq x (hp x)
