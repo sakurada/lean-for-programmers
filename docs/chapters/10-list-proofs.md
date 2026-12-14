@@ -26,12 +26,22 @@ def MyList.reverse {α : Type} : MyList α → MyList α
 
 まずは素直に `MyList.reverse (MyList.reverse xs) = xs` に対して `induction xs` をかけてみましょう。
 
+```lean play:myList
+-- まずは induction xs で進められるところまで書いてみる
+theorem MyList.reverse_reverse_try {α : Type} (xs : MyList α) :
+    MyList.reverse (MyList.reverse xs) = xs := by
+  induction xs with
+  | nil =>
+    rfl
+  | cons x xs ih =>
+    dsimp [MyList.reverse]
+    -- 残りのゴール：MyList.reverse (MyList.append (MyList.reverse xs) (.cons x .nil)) = .cons x xs
+    -- → 外側の reverse (append ...) を分解できず、ここで手が止まる！
+    sorry
+```
+
 - `nil` ケース：`reverse (reverse nil) = nil` → 定義の展開だけで `nil = nil` なので `rfl` で完了！
-- `cons x xs` ケース：帰納法の仮定は `ih : reverse (reverse xs) = xs`。ゴールは：
-  ```text
-  reverse (reverse (cons x xs)) = cons x xs
-  ```
-  内側の `reverse (cons x xs)` を定義で展開すると、ゴールはこうなります：
+- `cons x xs` ケース：帰納法の仮定は `ih : reverse (reverse xs) = xs`。ゴール `reverse (reverse (cons x xs)) = cons x xs` の内側を `dsimp [MyList.reverse]` で展開すると、次の形になります：
   ```text
   reverse (append (reverse xs) (cons x nil)) = cons x xs
   ```
@@ -50,7 +60,17 @@ def MyList.reverse {α : Type} : MyList α → MyList α
 1. **`append_nil`**：空リストを後ろに連結しても変わらない（`append xs nil = xs`）
 2. **`append_assoc`**：連結の結合律（`append (append xs ys) zs = append xs (append ys zs)`）
 
-このように、**「本命の証明で詰まった場所から逆算して必要な補題を設計する」**のは、実践の定理証明で最も重要なスキルです！
+これから証明する補題と最終目標の依存関係は次のとおりです。
+
+```text
+append_nil    append_assoc
+     ＼         ／
+     reverse_append
+           ↓
+     reverse_reverse（最終目標）
+```
+
+複雑なプログラムを小さな関数に分割するのと同じように、**「本命の証明で詰まった場所から逆算して、再利用可能な小さな補題を設計する」**のが、実践の定理証明で最も重要なスキルです！
 
 ## 10.2 3つの補題を積み上げる
 

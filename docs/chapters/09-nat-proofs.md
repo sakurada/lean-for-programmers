@@ -124,9 +124,30 @@ example (a b : Nat) (h : a = b) :
 ## 9.4 加法の交換律 `add n m = add m n` を証明しよう
 
 次に、`MyNat.add` の交換律 `MyNat.add n m = MyNat.add m n` を証明してみましょう。  
-実際に `induction n` をしてみると、途中で `MyNat.add m (.succ k) = .succ (MyNat.add m k)` という等式が必要になることが分かります。
+まずは素直に `induction n` で進められるところまで書いてみると、2 つのケースでそれぞれ手が止まります。
 
-このように、**必要な部品を小さな補題（補助定理）として先に証明してから、本命の定理を組み立てる**のが定理証明の王道パターンです（プログラムを小さな関数に分割するのと同じです！）。
+```lean play:myNat
+-- まずは induction n で進められるところまで書いてみる
+theorem MyNat.add_comm_try (n m : MyNat) :
+    MyNat.add n m = MyNat.add m n := by
+  induction n with
+  | zero =>
+    dsimp [MyNat.add]
+    -- 残りのゴール：m = MyNat.add m .zero
+    -- → 9.3 で証明した等式（n + 0 = n）が必要！
+    sorry
+  | succ k ih =>
+    dsimp [MyNat.add]
+    rw [ih]
+    -- 残りのゴール：.succ (MyNat.add m k) = MyNat.add m (.succ k)
+    -- → 新たに n + (m + 1) = (n + m) + 1 という等式が必要！
+    sorry
+```
+
+このように、途中で `MyNat.add m .zero = m` と `MyNat.add m (.succ k) = .succ (MyNat.add m k)` という 2 つの等式が必要になることが分かります。そこで、この 2 つの等式をそれぞれ定理として先に証明しておくことにします。
+
+このように、ある定理を証明する際に用いる補助的な定理のことを、数学の言葉では**補題（ほだい、lemma）**と呼ぶ慣習があります。あくまで証明全体での役割による呼び分けなので定理との本質的な違いはなく、Lean 4 でも補題は通常の定理と同じく `theorem` で定義し、`rw` や `apply` で他の証明から再利用します（※ Mathlib を導入した環境では `theorem` の別名として `lemma` と書くこともできます）。  
+プログラミングで複雑な処理を小さなヘルパー関数に分割するのと同じように、**必要な部品を小さな補題として先に証明してから、本命の定理を組み立てる**のが定理証明の王道パターンです！
 
 ```lean play:myNat
 -- 補題1：n + 0 = n
