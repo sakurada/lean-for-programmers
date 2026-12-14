@@ -24,6 +24,13 @@ theorem forall_demo_tactic (α : Type) (P Q : α → Prop) :
   apply hpq x
   exact hp x
 
+-- Quantifying over values vs types (Section 8.2)
+theorem self_eq_nat : ∀ (x : Nat), x = x :=
+  fun _ => rfl
+
+theorem self_eq_any : ∀ (α : Type), ∀ (x : α), x = x :=
+  fun _ _ => rfl
+
 theorem exists_zero : ∃ (n : MyNat), n = .zero :=
   Exists.intro .zero rfl
 
