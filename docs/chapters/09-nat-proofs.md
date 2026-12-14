@@ -76,12 +76,37 @@ theorem MyNat.add_zero_rec : (n : MyNat) → MyNat.add n .zero = n
   | .succ k => congrArg MyNat.succ (MyNat.add_zero_rec k)
 ```
 
-- 基底ケース `| .zero => rfl` が、再帰のベースケース（`0` にたどり着いたときの証明）
-- 再帰呼び出し `MyNat.add_zero_rec k` が、帰納法の仮定（1つ手前の `k` についての証明 `MyNat.add k .zero = k`）
-- `congrArg MyNat.succ` が、「`a = b` なら `.succ a = .succ b`」という等式の適用
+通常の自然数の記号（`0`, `k + 1`, `+`）に置き換えて読むと、この再帰関数がやっていることは次のとおりです。
+
+- **`n` が `0`（`.zero`）のとき**：`0 + 0 = 0` の証明を `rfl`（反射律）で作って返します（基底ケース）。
+- **`n` が `k + 1`（`.succ k`）のとき**：まず `MyNat.add_zero_rec k` と再帰呼び出しして 1 つ小さい `k + 0 = k` の証明を作ります（帰納法の仮定）。次に、その等式の両辺に `+ 1`（`MyNat.succ`）を適用する `congrArg MyNat.succ (...)`（`congrArg` については後述）によって、`(k + 0) + 1 = k + 1` の証明を作ります。
+- ここで、`MyNat.add` の定義（第2章）により `(k + 1) + 0` は定義を展開するだけで `(k + 0) + 1` と同じになる（定義的等価）ため、`(k + 0) + 1 = k + 1` の証明がそのまま目標である `(k + 1) + 0 = k + 1` の証明として通ります。
 
 **「帰納的データ型に対する再帰関数」と「帰納的データ型に対する構造的帰納法による証明」は、本質的にまったく同じもの**なのです！  
 そして `k` が `.succ k` より必ず小さくなり有限回で `.zero` にたどり着くため、第2章で学んだ停止性チェッカーも問題なく通過します（もし無限再帰が許されたら、「0 にたどり着かない」ことと同じになり帰納法も壊れてしまうわけですね）。
+
+::: tip `congrArg` とは？
+`congrArg` は **Congruence（合同性）** と **Argument（引数）** に由来する名前で、「等しい 2 つの値に同じ関数を適用した結果も等しい（`a = b` ならば `f a = f b`）」ことを表す Lean 標準ライブラリの定理です。
+
+```lean
+-- 標準ライブラリの定理の型（分かりやすさのため Sort を Type に簡略化）
+theorem congrArg {α β : Type} {a b : α}
+    (f : α → β) (h : a = b) : f a = f b
+```
+
+- **第1引数 `f`**：等式の両辺に適用する関数
+- **第2引数 `h`**：元の等式 `a = b` の証明
+- **返り値**：新しい等式 `f a = f b` の証明
+
+```lean play
+-- 簡単な使用例：a = b の両辺に Nat.succ を適用する
+example (a b : Nat) (h : a = b) :
+    Nat.succ a = Nat.succ b :=
+  congrArg Nat.succ h
+```
+
+上の `MyNat.add_zero_rec` では、第1引数 `f` に `MyNat.succ`（`+ 1`）、第2引数 `h` に再帰呼び出し `MyNat.add_zero_rec k`（`k + 0 = k` の証明）を渡して、`(k + 0) + 1 = k + 1` の証明を得ています。
+:::
 
 ### `induction` タクティクで対話的に書く
 

@@ -20,6 +20,11 @@ theorem MyNat.add_zero_rec : (n : MyNat) → MyNat.add n .zero = n
   | .zero   => rfl
   | .succ k => congrArg MyNat.succ (MyNat.add_zero_rec k)
 
+-- congrArg example (Section 9.3)
+example (a b : Nat) (h : a = b) :
+    Nat.succ a = Nat.succ b :=
+  congrArg Nat.succ h
+
 theorem MyNat.add_succ (n m : MyNat) :
     MyNat.add n (.succ m) = .succ (MyNat.add n m) := by
   induction n with
