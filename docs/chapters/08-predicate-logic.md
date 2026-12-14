@@ -58,10 +58,10 @@ theorem forall_demo_tactic (α : Type) (P Q : α → Prop) :
 2つ目の要素の型 `P x` が1つ目の要素の値 `x` に依存しているので、これはまさに第7章の**依存ペア `(x : α) × B x` の `Prop` 版（`Exists`）**です！
 
 ```lean
--- Lean 標準ライブラリでの Exists の定義イメージ
+-- Lean 標準ライブラリでの Exists の定義イメージ（分かりやすさのため {α : Type} として簡略化）
 -- コンストラクタ intro に、具体的な値 w : α とその証明 h : p w の（依存）ペアを渡すと、
 -- Exists p 型の値（＝「∃ x, p x」の証明）が作れる
-inductive Exists {α : Sort u} (p : α → Prop) : Prop where
+inductive Exists {α : Type} (p : α → Prop) : Prop where
   | intro (w : α) (h : p w) : Exists p
 ```
 
@@ -111,6 +111,35 @@ theorem exists_and_left_demo_tactic (α : Type) (P Q : α → Prop) :
 | `P → Q` | **`∀ x, P x`** | 関数型 → **依存関数型（Π型）** | `intro x` / `h a`（関数適用） |
 | `P ∧ Q` | **`∃ x, P x`** | ペア型 → **依存ペア（`Exists`）** | `exists w`（`⟨w, hw⟩`） / `cases h` |
 
+::: tip 実際の標準ライブラリでは `{α : Sort u}` と定義されている {#sort-u}
+本節の `Exists` の定義イメージでは分かりやすさのため `{α : Type}` と書きましたが、実際の Lean 4 標準ライブラリでは **`Sort u`** が使われています。次節 8.4 の等式 `Eq` も同様です。
+
+```lean
+-- 実際の標準ライブラリでの定義イメージ（Exists と Eq）
+inductive Exists {α : Sort u} (p : α → Prop) : Prop where
+  | intro (w : α) (h : p w) : Exists p
+
+inductive Eq {α : Sort u} (a : α) : α → Prop where
+  | refl : Eq a a
+```
+
+[第4章 4.2](/chapters/04-curry-howard) で見た `Prop`・`Type`・`Type 1` という「型の型（宇宙 / Universe）」の階層は、内部的には **`Sort`** と**宇宙レベル（Universe Level）**で統一的に表されます。
+
+| 記法 | 意味 |
+| :--- | :--- |
+| `Sort 0` | `Prop` |
+| `Sort 1` | `Type`（`Type 0`） |
+| `Sort 2` | `Type 1` |
+| `Sort 3` | `Type 2` |
+| `Sort u` | 任意の宇宙レベル |
+
+- **`u` は宇宙レベルを表す変数**です（`universe u` と明示的に宣言することもできますが、上のような定義では自動的に束縛されます）。宇宙の階層は `Sort u : Sort (u + 1)` となっているため、第4章で見た `Prop : Type`（`Sort 0 : Sort 1`）や `Type : Type 1`（`Sort 1 : Sort 2`）が成り立ちます。
+- `{α : Type}` に限定せず **`{α : Sort u}`** を使うことで、`Prop` や `Type 1` も含めた**任意の宇宙レベルに属する型**を 1 つの定義でまとめて扱えます。これにより、通常のデータだけでなく、たとえば次のような「証明や型そのものについて語る」定理にも同じ `∃` や `=` を使えます。
+  - `u = 0`（`α : Prop`）：同じ命題の 2 つの証明 `h1 h2 : P` が等しい（`h1 = h2`）といった、**証明そのものの性質**を述べる
+  - `u = 2` 以上（`α : Type 1` など）：「ある型 `α : Type` が存在して…」や型同士の等式 `A = B` のように、**型や構造そのものについての命題**を述べる
+- 本教材で扱う通常のデータ型については、`{α : Type}` と考えて差し支えありません。
+:::
+
 ## 8.4 等式 `=`（`Eq`）と `rfl`・`rw`
 
 プログラムの性質（たとえば `MyNat.add .zero n = n` や `MyList.reverse (MyList.reverse l) = l`）を証明するには、**等式 `a = b`** の扱い方を知る必要があります。
@@ -118,12 +147,12 @@ theorem exists_and_left_demo_tactic (α : Type) (P Q : α → Prop) :
 Lean 4 では、等式 `Eq` も特別な組み込みではなく、次の**帰納的命題**として定義されています。
 
 ```lean
--- Lean 標準ライブラリでの Eq の定義イメージ
-inductive Eq {α : Sort u} (a : α) : α → Prop where
+-- Lean 標準ライブラリでの Eq の定義イメージ（分かりやすさのため {α : Type} として簡略化）
+inductive Eq {α : Type} (a : α) : α → Prop where
   | refl : Eq a a
 ```
 
-コンストラクタは **`Eq.refl`**（反射律：「どんなものも自分自身と等しい」）の1つだけです！
+コンストラクタは **`Eq.refl`**（反射律：「どんなものも自分自身と等しい」）の1つだけです！（※ 実際の標準ライブラリでは、8.3 の [`Sort u` の補足](#sort-u) と同じく `{α : Sort u}` で定義されています。）
 
 ### 1. `rfl`（定義の展開だけで等しいことを示す）
 
