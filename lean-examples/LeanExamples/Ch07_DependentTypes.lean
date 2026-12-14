@@ -42,11 +42,18 @@ def MyVec.map {α β : Type} {n : MyNat} (f : α → β) : MyVec α n → MyVec 
   | .nil       => .nil
   | .cons x xs => .cons (f x) (MyVec.map f xs)
 
+def sv0 : MyVec String .zero                 := .nil
+def sv1 : MyVec String (.succ .zero)         := .cons "Lean" .nil
+def sv2 : MyVec String (.succ (.succ .zero)) := .cons "Hello" (.cons "Lean" .nil)
+
 def v1 : MyVec Nat (.succ .zero) := .cons 10 .nil
 def v2 : MyVec Nat (.succ (.succ .zero)) := .cons 20 (.cons 30 .nil)
 
 example : defaultValue true = 0 := rfl
 example : defaultValue false = "empty" := rfl
+example : MyVec.head sv2 = "Hello" := rfl
+example : MyVec.tail sv2 = sv1 := rfl
+example : MyVec.tail sv1 = sv0 := rfl
 example : MyVec.head v2 = 20 := rfl
 example : MyVec.head (MyVec.tail v2) = 30 := rfl
 example : MyVec.head (MyVec.map (fun x => x * 10) v2) = 200 := rfl

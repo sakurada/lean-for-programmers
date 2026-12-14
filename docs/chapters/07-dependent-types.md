@@ -73,25 +73,75 @@ def defaultValue (b : Bool) : NatOrString b :=
 
 ### 例2：長さを型に持つリスト `MyVec α n`
 
-依存型プログラミングの最も有名な実用例が、**「要素数（長さ）を型の中に埋め込んだリスト（ベクトル）」**です。  
-第2章で自作した自然数 `MyNat` を使って定義してみましょう。
+依存型プログラミングの最も有名な実用例が、**「要素数（長さ）を型の中に埋め込んだリスト（ベクトル）」**です。要するにやっていることは、「長さ 2 のベクトル」や「長さ 3 のベクトル」のように長さを型で区別できるデータ型を定義することです。もちろん、`Vec2` や `Vec3` のように「2」「3」と長さを直接指定して別々の型を定義すること自体は依存型がなくてもできます。しかしそれでは、「長さ `n` のベクトルと長さ `m` のベクトルを連結して、長さ `n + m` のベクトルを返す関数」のような**任意の長さに対して一般的に動く関数**を定義できません。依存型を使って長さを値（`MyNat`）として型に組み込むことで、こうした一般的な関数が書けるようになります。
+
+ここでは、第2章で自作した連結リスト `MyList` を拡張して、長さも型で管理する自作の型 **`MyVec`**（`Vec` は Vector の略）を定義してみましょう。
+
+通常の `MyList` は長さが異なってもすべて同じ型ですが、`MyVec` は**要素の型と長さの両方**で型が決まります（表中の `0`, `1`, `2` はそれぞれ `MyNat` の `.zero`, `.succ .zero`, `.succ (.succ .zero)` の略記です）。
+
+| リストの中身 | 通常のリスト（第2章） | 長さを型に持つリスト（今回） |
+| --- | --- | --- |
+| `[]` | `MyList String` | `MyVec String 0` |
+| `["Lean"]` | `MyList String` | `MyVec String 1` |
+| `["Hello", "Lean"]` | `MyList String` | `MyVec String 2` |
+
+第2章の `MyList` と見比べながら、`MyVec` の定義と使い方を見てみましょう。
+
+```lean
+-- （参考）第2章の通常の連結リスト：型引数は要素の型 α だけ
+inductive MyList (α : Type) where
+  | nil  : MyList α
+  | cons : α → MyList α → MyList α
+```
 
 ```lean play:myNat
--- 長さ n : MyNat を型パラメータ（インデックス）として持つリスト
+-- 長さ n : MyNat も型に含めるように拡張した連結リスト MyVec
 inductive MyVec (α : Type) : MyNat → Type where
-  | nil  : MyVec α .zero
-  | cons : {n : MyNat} → α → MyVec α n → MyVec α (.succ n)
+  | nil  : MyVec α .zero                                   -- 空リスト：長さ 0
+  | cons : {n : MyNat} → α → MyVec α n → MyVec α (.succ n) -- 1要素追加：長さ n → n+1
   deriving Repr
 
--- 長さ 2 のベクトル（型の中に長さが書かれている！）
-def v2 : MyVec String (.succ (.succ .zero)) :=
-  .cons "Hello" (.cons "Lean" .nil)
+-- 要素を増やすにつれて、型の長さも 0 → 1 → 2 と変わる
+def v0 : MyVec String .zero                 := .nil
+def v1 : MyVec String (.succ .zero)         := .cons "Lean" .nil
+def v2 : MyVec String (.succ (.succ .zero)) := .cons "Hello" (.cons "Lean" .nil)
 
 #check v2
 #eval v2
 ```
 
-これがなぜ嬉しいのでしょうか？  
+`MyList` との違いを整理すると、次の 3 点がポイントです。
+
+- **`MyVec` は要素の型と長さの両方から型を作る**：`MyList` が `Type → Type` だったのに対し、`MyVec` は要素の型 `α : Type` と長さ `n : MyNat` を受け取ってリストの型を作る型コンストラクタ（型族、`Type → MyNat → Type`）です。
+- **`.nil` は長さ 0 のリストを作る**：空リストの型は常に `MyVec α .zero` になります。
+- **`.cons` は長さを 1 つ増やす**：長さ `n` のリスト `MyVec α n` に 1 要素を追加すると、長さ `.succ n` のリスト `MyVec α (.succ n)` になります（`{n : MyNat}` は暗黙引数なので、渡したリストの型から自動で推論されます）。
+
+このように `.nil`（長さ 0）→ `.cons "Lean" .nil`（長さ 1）→ `.cons "Hello" (.cons "Lean" .nil)`（長さ 2）と要素を積むだけで、型に含まれる長さも連動して変わります。
+
+これがなぜ嬉しいのでしょうか？
+
+まず、冒頭で触れた**「長さ `n` のベクトルと長さ `m` のベクトルを連結して、長さ `n + m` のベクトルを返す `append`」**を、任意の長さに対して一般的に定義できます。さらに、返り値の型に `MyNat.add n m` と書くことで、「連結後の長さが本当に `n + m` であること」まで型チェッカーが静的に保証してくれます（もし実装で要素を落としたり増やしすぎたりするとコンパイルエラーになります）。
+
+```lean play:myNat
+inductive MyVec (α : Type) : MyNat → Type where
+  | nil  : MyVec α .zero
+  | cons : {n : MyNat} → α → MyVec α n → MyVec α (.succ n)
+  deriving Repr
+
+-- 2つのベクトルを連結すると、長さも MyNat.add n m になることを型が保証！
+def MyVec.append {α : Type} {n m : MyNat} :
+    MyVec α n → MyVec α m → MyVec α (MyNat.add n m)
+  | .nil, ys       => ys
+  | .cons x xs, ys => .cons x (MyVec.append xs ys)
+
+def v1 : MyVec Nat (.succ .zero) := .cons 10 .nil
+def v2 : MyVec Nat (.succ (.succ .zero)) := .cons 20 (.cons 30 .nil)
+
+#check MyVec.append v1 v2      -- 型に長さの和 MyNat.add ... が現れる
+#eval MyVec.append v1 v2       -- 長さ 3 のベクトル
+```
+
+もう 1 つの大きな嬉しさが、**空リストに対する安全な `head`** です。  
 依存型がない一般的なプログラミング言語でリストの先頭要素を取り出す `head` 関数を書く場合、空のリストが渡されたときに備えて、実行時にエラー（例外）を出すようにするか、`Option` 型や `null` のように空の場合に返す特別な値を決めておく必要があります。
 
 ところが依存型を持つ `MyVec` を使えば、**「長さが 1 以上（`.succ n`）のベクトルしか受け取らない `head`」**を型で表現できます！
@@ -106,17 +156,9 @@ inductive MyVec (α : Type) : MyNat → Type where
 def MyVec.head {α : Type} {n : MyNat} : MyVec α (.succ n) → α
   | .cons x _ => x
 
--- 2つのベクトルを連結すると、長さも MyNat.add n m になることを型が保証！
-def MyVec.append {α : Type} {n m : MyNat} :
-    MyVec α n → MyVec α m → MyVec α (MyNat.add n m)
-  | .nil, ys       => ys
-  | .cons x xs, ys => .cons x (MyVec.append xs ys)
-
-def v1 : MyVec Nat (.succ .zero) := .cons 10 .nil
 def v2 : MyVec Nat (.succ (.succ .zero)) := .cons 20 (.cons 30 .nil)
 
 #eval MyVec.head v2            -- 20
-#eval MyVec.append v1 v2       -- 長さ 3 のベクトル
 -- #eval MyVec.head (MyVec.nil : MyVec Nat .zero)  -- コンパイルエラーで弾かれる！
 ```
 
@@ -126,6 +168,8 @@ Lean の型チェッカーが「引数の型は `MyVec α (.succ n)` だから�
 ## 7.3 依存ペア（Σ型）
 
 依存関数型（Π型）が「関数型 `A → B` の依存版」だったのに対し、ペア型（`A × B`）の依存版を**依存ペア（Σ型 / Sigma type）**と呼びます。
+
+ここでは例として、「ある長さ `n`」と「その長さを持つベクトル `MyVec Nat n`」をセットにした依存ペア `someVec` を定義してみましょう。`MyVec` は長さが異なると別の型になるため、そのままでは「長さが静的には決まらないベクトル」を 1 つの型として扱えません。依存ペアを使えば、長さを固定せずに値をまとめられるうえ、「1 つ目の値 `n` と 2 つ目のベクトルの長さが必ず一致している」という整合性も型で保証できます（たとえば条件に合う要素だけを抜き出す `filter` のように、結果の長さが入力次第で変わる関数の返り値などで活躍します）。
 
 ```lean play:myNat
 inductive MyVec (α : Type) : MyNat → Type where
