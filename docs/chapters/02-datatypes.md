@@ -17,6 +17,8 @@ Lean 4 で新しいデータ型を定義するには `inductive` を使います
 まずは簡単な列挙型から見てみましょう。
 
 ```lean play
+-- 曜日を表す帰納的データ型 Weekday を定義する
+-- この型の値として sunday 〜 saturday の 7 つの定数を宣言している
 inductive Weekday where
   | sunday    : Weekday
   | monday    : Weekday
@@ -27,18 +29,27 @@ inductive Weekday where
   | saturday  : Weekday
   deriving Repr, BEq
 
+-- Weekday 型の値を受け取り、週末の曜日かどうかを Bool で返す関数
 def isWeekend (d : Weekday) : Bool :=
-  match d with
+  match d with                  -- 帰納的データ型 Weekday の値でパターンマッチする
   | Weekday.sunday   => true
   | Weekday.saturday => true
-  | _                => false
+  | _                => false   -- それ以外の曜日（月〜金）
 
 #eval isWeekend Weekday.sunday
 #eval isWeekend Weekday.wednesday
 ```
 
+この `Weekday` の例には、帰納的データ型（`inductive`）の 3 つの基本ルールが表れています。
+
+1. **値（定数や関数）の宣言を並べて定義する**：`where` の下に `| sunday : Weekday` から `| saturday : Weekday` まで、値を作るための宣言（**コンストラクタ**）を並べることで型を定義します。この例はすべて定数ですが、次の 2.2 節では引数を受け取って新しい値を作る関数型のコンストラクタも登場します。
+2. **宣言した値の組み合わせ以外では作れない**：`Weekday` 型の値はここで宣言した 7 つの定数に限られ、それ以外の値は存在しません。だからこそ、`isWeekend` の `match ... with` のように場合分けを書くとき、コンパイラが「すべてのケースを漏れなく扱っているか（網羅性チェック）」を静的に検証できます。
+3. **`型名.名前` のドット記法でアクセスする**：定義内で宣言した値は型名と同じ名前空間の下に置かれるため、`match` のパターンや関数呼び出しでは `Weekday.sunday`・`Weekday.wednesday` のようにドット記法でアクセスします。
+
+また、上のコードには次の 2 点も含まれています。
+
 - `deriving Repr, BEq` を付けておくと、`#eval` での表示（`Repr`）と `==` による比較（`BEq`）が自動生成されます。
-- `match ... with` は網羅性チェックが行われます。ケースの書き漏れがあるとコンパイルエラーになります。
+- `match ... with` は網羅性チェックが行われ、ケースの書き漏れがあるとコンパイルエラーになります（`_` は「それ以外のすべて」を受けるワイルドカードです）。
 
 ::: tip 関数型プログラミングのどの機能？
 `inductive` は**代数的データ型（直和型）**の定義、`match` は**パターンマッチ**、`deriving` は**型クラスのインスタンス自動導出**にあたります（後の2つは Rust の `match` / `#[derive]`、Haskell の `case` / `deriving` に相当）。
@@ -74,10 +85,40 @@ def MyNat.toNat : MyNat → Nat
 #eval three.toNat
 ```
 
-::: tip 省略記法とドット記法
-`def MyNat.toNat : MyNat → Nat` のように引数名を書かずにいきなり `| .zero => ...` と書くのは、パターンマッチを行う関数の省略記法です。  
-また、型が `MyNat` だと分かっている文脈では `MyNat.zero` を `.zero` と短く書け、さらに名前空間 `MyNat.` で定義した関数は `three.toNat` のようにメソッド風のドット記法で呼び出せます。
+::: tip パターンマッチの省略記法
+`def MyNat.toNat : MyNat → Nat` のように引数名を書かずにいきなり `| .zero => ...` と書くのは、パターンマッチを行う関数の省略記法です。
 :::
+
+### 3種類のドット記法と「先頭ドット記法」 {#leading-dot-notation}
+
+上のコードには、ドット（`.`）を使った記法が 3 種類登場しました。役割の違いを整理しておきましょう。
+
+| 記法 | 例 | 意味 |
+| --- | --- | --- |
+| 完全修飾名 | `MyNat.zero` | 名前空間（型名）を明示した呼び出し |
+| **先頭ドット記法**（Leading Dot Notation） | `.zero` | **期待される型**から名前を自動解決する省略記法 |
+| 一般化フィールド記法 | `three.toNat` | 名前空間 `MyNat.` の関数をメソッド風に呼び出す記法 |
+
+このうち `.zero` や `.succ` のような書き方は**先頭ドット記法（Leading Dot Notation）**と呼ばれます。  
+現在のスコープや名前空間ではなく、**その位置に期待される型（Expected Type）**を利用して名前を解決するのがポイントです。
+
+先頭ドット記法はパターンマッチだけでなく、通常の式や関数の引数でも、期待される型が定まる文脈であれば使えます（第7章や第8章でも頻繁に登場します）。
+
+```lean play:myNat
+def a : MyNat := .zero       -- 期待される型が MyNat → MyNat.zero
+def b : Nat   := .zero       -- 期待される型が Nat   → Nat.zero
+
+-- 関数の引数でも、仮引数の型から期待される型が決まるため使える
+def isZero (n : MyNat) : Bool := n == .zero
+#eval isZero .zero           -- true
+#eval isZero (.succ .zero)   -- false
+
+#check (.zero : MyNat)       -- MyNat.zero : MyNat
+#check MyNat.zero            -- MyNat.zero : MyNat
+-- #check .zero              -- 期待される型が不明なためエラー
+```
+
+最後の `-- #check .zero` は、どの型の `.zero` なのか推論できないためコメントアウトを外すとエラーになります。
 
 ### 自然数の加算 `MyNat.add` と乗算 `MyNat.mul`
 

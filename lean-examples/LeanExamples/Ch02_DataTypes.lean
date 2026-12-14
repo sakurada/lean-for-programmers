@@ -37,6 +37,15 @@ def MyNat.mul : MyNat → MyNat → MyNat
 def two   : MyNat := .succ (.succ .zero)
 def three : MyNat := .succ two
 
+-- Leading dot notation examples (Section 2.2)
+def leadingDotMyNat : MyNat := .zero
+def leadingDotNat   : Nat   := .zero
+def isZero (n : MyNat) : Bool := n == .zero
+
+example : isZero .zero = true := rfl
+example : isZero (.succ .zero) = false := rfl
+example : (.zero : MyNat) = MyNat.zero := rfl
+
 inductive MyList (α : Type) where
   | nil  : MyList α
   | cons : α → MyList α → MyList α
